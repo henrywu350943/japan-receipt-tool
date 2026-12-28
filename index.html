@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本收據 / 納品書 AI 翻譯與 Excel 整理工具</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        washi: {
+                            50: '#FAF9F6',
+                            100: '#F4F1EA',
+                            200: '#E8E3D9',
+                        },
+                        slatebrand: {
+                            700: '#2C3E50',
+                            800: '#1F2D3D',
+                            900: '#16202C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF9F6;
+            color: #1F2D3D;
+        }
+        /* 自訂捲軸樣式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4F1EA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* 表格輸入框無縫風格 */
+        .cell-input {
+            width: 100%;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 0.5rem;
+            padding: 0.35rem 0.5rem;
+            transition: all 0.15s ease;
+        }
+        .cell-input:hover {
+            border-color: #E2E8F0;
+            background: #FFFFFF;
+        }
+        .cell-input:focus {
+            outline: none;
+            border-color: #2C3E50;
+            background: #FFFFFF;
+            box-shadow: 0 0 0 2px rgba(44, 62, 80, 0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-slatebrand-800 selection:text-white">
+
+    <!-- 頂部導覽列（深岩藍日系商務風格） -->
+    <header class="bg-slatebrand-800 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- 品牌標題 -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">日本收據 AI 翻譯與整理</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-300">納品書辨識 · 8%/10% 稅率分析 · Excel 一鍵匯出</p>
+                </div>
+            </div>
+
+            <!-- 右側功能列：匯率、歷史紀錄、API Key 設定 -->
+            <div class="flex items-center flex-wrap gap-2 sm:gap-3">
+                <!-- 匯率設定 -->
+                <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs">
+                    <span class="text-slate-300 font-medium">JPY→TWD</span>
+                    <input id="exchangeRateInput" type="number" step="0.001" min="0.01" value="0.215"
+                           class="w-16 bg-slatebrand-900/70 text-white font-mono text-center rounded-lg px-1.5 py-0.5 border border-white/15 focus:outline-none focus:border-amber-300"
+                           aria-label="日圓轉台幣匯率">
+                </div>
+
+                <!-- 歷史紀錄按鈕 -->
+                <button id="openHistoryBtn" type="button"
+                        class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-white/15 transition">
+                    <svg class="w-4 h-4 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>歷史紀錄</span>
+                    <span id="historyCountBadge" class="bg-white/20 text-[11px] font-mono px-1.5 py-0.2 rounded-md">0</span>
+                </button>
+
+                <!-- API Key 設定按鈕（含狀態燈號與目前模型） -->
+                <button id="openApiModalBtn" type="button"
+                        class="flex items-center gap-2 bg-white/10 hover:bg-white/20 active:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-white/15 transition">
+                    <span id="apiStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-400/30 shrink-0"></span>
+                    <span id="apiStatusLabel">未設定 Key</span>
+                    <span id="headerModelBadge" class="hidden md:inline-block text-[11px] font-mono bg-white/15 px-1.5 py-0.5 rounded-md text-slate-200">gemini-3.8-flash</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 上半部：圖片上傳辨識區 + 儀表板摘要 -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 左側：上傳收據與 AI 辨識控制 -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-washi-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slatebrand-800 flex items-center gap-2">
+                            <span class="w-2 h-5 bg-slatebrand-700 rounded-full"></span>
+                            上傳收據 / 納品書照片
+                        </h2>
+                        <span id="currentModelBadge" class="text-[11px] font-medium bg-washi-100 border border-washi-200 text-slate-600 px-2 py-0.5 rounded-lg font-mono">gemini-3.8-flash</span>
+                    </div>
+
+                    <!-- 拖曳上傳區 -->
+                    <div id="dropZone"
+                         class="relative border-2 border-dashed border-stone-300 hover:border-slatebrand-700 bg-washi-50/70 rounded-2xl p-5 text-center transition cursor-pointer min-h-[190px] flex flex-col items-center justify-center">
+                        <input id="fileInput" type="file" accept="image/*" class="hidden">
+
+                        <!-- 尚未選擇圖片的提示 -->
+                        <div id="uploadPlaceholder" class="space-y-2.5">
+                            <div class="w-12 h-12 rounded-2xl bg-white border border-washi-200 shadow-sm flex items-center justify-center mx-auto text-slatebrand-700">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                            </div>
+                            <p class="text-sm font-semibold text-slatebrand-800">點擊拍照 / 選擇圖片，或拖曳至此</p>
+                            <p class="text-xs text-slate-500">支援 JPG、PNG、WebP（手機可直接開啟相機）</p>
+                        </div>
+
+                        <!-- 圖片預覽區 -->
+                        <div id="previewContainer" class="hidden w-full relative">
+                            <img id="imagePreview" src="" alt="收據預覽" class="max-h-52 mx-auto rounded-xl object-contain border border-stone-200 bg-white">
+                            <button id="clearImageBtn" type="button"
+                                    class="absolute top-2 right-2 bg-slatebrand-900/80 hover:bg-rose-600 text-white text-xs px-2.5 py-1 rounded-lg shadow transition">
+                                清除圖片
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作按鈕群 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button id="analyzeBtn" type="button"
+                            class="w-full flex items-center justify-center gap-2 bg-slatebrand-800 hover:bg-slatebrand-900 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition">
+                        <svg id="analyzeSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span id="analyzeBtnText">開始 AI 辨識翻譯</span>
+                    </button>
+
+                    <button id="loadSampleBtn" type="button"
+                            class="w-full flex items-center justify-center gap-1.5 bg-washi-100 hover:bg-washi-200 text-slatebrand-800 font-semibold text-sm py-2.5 px-4 rounded-xl border border-washi-200 transition">
+                        <svg class="w-4 h-4 text-slatebrand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        <span>載入範例單據</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右側：單據資訊與 KPI 儀表板 -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-washi-200 shadow-sm p-5 flex flex-col justify-between gap-5">
+                <!-- 單據基本資訊 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-washi-200">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-5 bg-amber-500 rounded-full"></span>
+                        <h2 class="text-sm font-bold text-slatebrand-800">單據摘要儀表板</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <input id="receiptTitleInput" type="text" placeholder="單據名稱 / 店家" value="日本納品書明細"
+                               class="bg-washi-50 border border-washi-200 rounded-lg px-2.5 py-1.5 font-medium text-slatebrand-800 focus:outline-none focus:border-slatebrand-700 w-40 sm:w-48">
+                        <input id="receiptDateInput" type="date" value="2026-12-21"
+                               class="bg-washi-50 border border-washi-200 rounded-lg px-2.5 py-1.5 font-mono text-slate-700 focus:outline-none focus:border-slatebrand-700">
+                    </div>
+                </div>
+
+                <!-- 四格 KPI 卡片 -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-washi-50 rounded-xl p-3.5 border border-washi-200">
+                        <p class="text-[11px] font-medium text-slate-500">總品項 / 總件數</p>
+                        <p class="mt-1 text-lg font-bold text-slatebrand-800 font-mono">
+                            <span id="kpiItemCount">0</span> <span class="text-xs font-normal text-slate-400">項</span>
+                            <span class="text-slate-300 mx-0.5">/</span>
+                            <span id="kpiTotalQty">0</span> <span class="text-xs font-normal text-slate-400">件</span>
+                        </p>
+                    </div>
+                    <div class="bg-washi-50 rounded-xl p-3.5 border border-washi-200">
+                        <p class="text-[11px] font-medium text-slate-500">未稅總額 (JPY)</p>
+                        <p class="mt-1 text-lg font-bold text-slatebrand-800 font-mono">¥<span id="kpiSubtotalJpy">0</span></p>
+                    </div>
+                    <div class="bg-slatebrand-800 text-white rounded-xl p-3.5 shadow-sm">
+                        <p class="text-[11px] font-medium text-slate-300">預估含稅 (JPY)</p>
+                        <p class="mt-1 text-lg font-bold font-mono">¥<span id="kpiTotalTaxedJpy">0</span></p>
+                    </div>
+                    <div class="bg-amber-50/80 rounded-xl p-3.5 border border-amber-200/80">
+                        <p class="text-[11px] font-medium text-amber-800">預估含稅 (TWD)</p>
+                        <p class="mt-1 text-lg font-bold text-amber-900 font-mono">NT$<span id="kpiTotalTaxedTwd">0</span></p>
+                    </div>
+                </div>
+
+                <!-- 8% 食品 vs 10% 日用品 稅率佔比進度條 -->
+                <div class="bg-washi-50 rounded-xl p-4 border border-washi-200 space-y-2.5">
+                    <div class="flex items-center justify-between text-xs font-semibold">
+                        <span class="text-emerald-700 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            8% 輕減稅率（食品）：¥<span id="tax8Amount" class="font-mono">0</span> (<span id="tax8Percent">0%</span>)
+                        </span>
+                        <span class="text-sky-700 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+                            10% 標準稅率（日用品）：¥<span id="tax10Amount" class="font-mono">0</span> (<span id="tax10Percent">0%</span>)
+                        </span>
+                    </div>
+                    <div class="w-full h-3 bg-stone-200 rounded-full overflow-hidden flex">
+                        <div id="tax8Bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
+                        <div id="tax10Bar" class="bg-sky-600 h-full transition-all duration-300" style="width: 50%"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 flex justify-between">
+                        <span>預估消費稅額：¥<span id="kpiTotalTaxJpy" class="font-mono font-semibold text-slate-700">0</span></span>
+                        <span>標示 # 為日本 8% 輕減稅率食品</span>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 下半部：可編輯商品明細表格與匯出工具列 -->
+        <section class="bg-white rounded-2xl border border-washi-200 shadow-sm overflow-hidden">
+            <!-- 工具列 -->
+            <div class="p-4 sm:p-5 border-b border-washi-200 flex flex-wrap items-center justify-between gap-3 bg-washi-50/50">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-5 bg-slatebrand-700 rounded-full"></span>
+                    <h2 class="text-sm sm:text-base font-bold text-slatebrand-800">商品明細表（點擊任意欄位可直接修改）</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="addRowBtn" type="button"
+                            class="inline-flex items-center gap-1.5 bg-white hover:bg-washi-100 text-slatebrand-800 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl border border-stone-300 transition">
+                        <span>＋ 新增品項</span>
+                    </button>
+                    <button id="saveHistoryBtn" type="button"
+                            class="inline-flex items-center gap-1.5 bg-white hover:bg-washi-100 text-slatebrand-800 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl border border-stone-300 transition">
+                        <span>儲存紀錄</span>
+                    </button>
+                    <button id="copyLineBtn" type="button"
+                            class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <span>複製 LINE 清單</span>
+                    </button>
+                    <button id="exportExcelBtn" type="button"
+                            class="inline-flex items-center gap-1.5 bg-slatebrand-800 hover:bg-slatebrand-900 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <span>匯出 Excel (.xlsx)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 響應式表格 -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[920px]">
+                    <thead>
+                        <tr class="bg-washi-100/80 text-slate-600 text-xs uppercase tracking-wider border-b border-washi-200">
+                            <th class="py-3 px-3 text-center w-12">#</th>
+                            <th class="py-3 px-2 w-36">JAN 條碼</th>
+                            <th class="py-3 px-2 w-52">日文原文品名</th>
+                            <th class="py-3 px-2 min-w-[200px]">繁體中文翻譯</th>
+                            <th class="py-3 px-2 w-28">分類</th>
+                            <th class="py-3 px-2 w-24">稅率</th>
+                            <th class="py-3 px-2 w-24 text-right">單價 (¥)</th>
+                            <th class="py-3 px-2 w-20 text-right">數量</th>
+                            <th class="py-3 px-3 w-28 text-right">小計 (¥)</th>
+                            <th class="py-3 px-3 w-28 text-right">含稅 (NT$)</th>
+                            <th class="py-3 px-2 w-12 text-center">刪除</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTableBody" class="divide-y divide-washi-200 text-sm">
+                        <!-- 由 JS 動態渲染 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 空資料提示 -->
+            <div id="emptyTableState" class="hidden py-12 text-center text-slate-400 text-sm">
+                目前尚無商品明細，請上傳收據拍照辨識，或點擊「載入範例單據」體驗。
+            </div>
+        </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center text-xs text-slate-400">
+        所有 API 金鑰與歷史紀錄僅儲存在您本機瀏覽器（localStorage），不會上傳至任何第三方伺服器。
+    </footer>
+
+    <!-- ==================== API Key 與模型設定 Modal ==================== -->
+    <div id="apiModal" class="hidden fixed inset-0 z-50 bg-slatebrand-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-washi-200 overflow-hidden animate-fade-in">
+            <!-- Modal Header -->
+            <div class="bg-slatebrand-800 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold">Gemini API 金鑰與模型設定</h3>
+                    <p class="text-xs text-slate-300 mt-0.5">金鑰僅儲存於您的瀏覽器本機，安全不外流</p>
+                </div>
+                <button id="closeApiModalBtn" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <!-- API Key 輸入 -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700">個人 Gemini API Key</label>
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+                           class="text-xs font-medium text-sky-700 hover:underline">
+                            前往 Google AI Studio 免費申請 →
+                        </a>
+                    </div>
+                    <div class="relative">
+                        <input id="apiKeyInput" type="password" placeholder="貼上 AIza 開頭的金鑰..."
+                               class="w-full bg-washi-50 border border-stone-300 rounded-xl pl-3.5 pr-16 py-2.5 text-sm font-mono focus:outline-none focus:border-slatebrand-700 focus:bg-white">
+                        <button id="toggleApiKeyVisibilityBtn" type="button"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slatebrand-800 px-2 py-1 rounded-lg">
+                            顯示
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 模型選擇 -->
+                <div class="space-y-2">
+                    <label for="modelSelect" class="block text-xs font-semibold text-slate-700">選擇 AI 模型（已全面升級至 3.8 / 4 系列）</label>
+                    <select id="modelSelect"
+                            class="w-full bg-washi-50 border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slatebrand-800 focus:outline-none focus:border-slatebrand-700 focus:bg-white">
+                        <option value="gemini-3.8-flash">gemini-3.8-flash（預設：推薦，速度快且辨識準確）</option>
+                        <option value="gemini-flash-latest">gemini-flash-latest（自動對應最新 Flash 版本）</option>
+                        <option value="gemini-4-hydrogen">gemini-4-hydrogen（新一代模型，支援免費與付費額度）</option>
+                        <option value="gemini-4-neon">gemini-4-neon（旗艦模型，需付費 API 層級）</option>
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（輕量快速）</option>
+                        <option value="custom">自訂模型 ID（自行輸入最新模型代碼）</option>
+                    </select>
+
+                    <!-- 自訂模型 ID 輸入框 -->
+                    <div id="customModelContainer" class="hidden pt-1">
+                        <label for="customModelInput" class="block text-[11px] font-medium text-slate-500 mb-1">請輸入自訂 Gemini 模型 ID（例如：gemini-4.0-flash）</label>
+                        <input id="customModelInput" type="text" placeholder="例如：gemini-3.8-flash"
+                               class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-sm font-mono focus:outline-none focus:border-slatebrand-700">
+                    </div>
+                </div>
+
+                <!-- 連線測試結果顯示區 -->
+                <div id="testConnectionResult" class="hidden rounded-xl p-3 text-xs font-medium border"></div>
+
+                <!-- 3 步驟申請小提示 -->
+                <div class="bg-washi-50 border border-washi-200 rounded-xl p-3.5 text-xs text-slate-600 space-y-1">
+                    <p class="font-semibold text-slatebrand-800">快速取得免費 API Key（3 步驟）：</p>
+                    <p>1. 點擊上方連結登入 Google AI Studio。</p>
+                    <p>2. 點擊「Create API key」並複製產生的字串。</p>
+                    <p>3. 貼回此欄位並點「測試連線」確認可用即可。</p>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3.5 bg-washi-50 border-t border-washi-200 flex flex-wrap items-center justify-between gap-2">
+                <button id="clearApiKeyBtn" type="button"
+                        class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-xl hover:bg-rose-50 transition">
+                    清除金鑰
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="testApiBtn" type="button"
+                            class="bg-white hover:bg-washi-100 text-slatebrand-800 border border-stone-300 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition">
+                        測試連線
+                    </button>
+                    <button id="saveApiBtn" type="button"
+                            class="bg-slatebrand-800 hover:bg-slatebrand-900 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+                        儲存設定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 歷史紀錄抽屜 ==================== -->
+    <div id="historyDrawer" class="hidden fixed inset-0 z-50 bg-slatebrand-900/50 backdrop-blur-xs flex justify-end">
+        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
+            <div class="bg-slatebrand-800 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">本機歷史紀錄</h3>
+                <button id="closeHistoryBtn" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-3 bg-washi-50">
+                <!-- 動態渲染歷史紀錄 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Toast 通知容器 ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <script>
+        // ==================== 常數與狀態管理 ====================
+        const STORAGE_KEYS = {
+            API_KEY: 'jp_receipt_gemini_api_key',
+            MODEL: 'jp_receipt_gemini_model',
+            CUSTOM_MODEL: 'jp_receipt_gemini_custom_model',
+            EXCHANGE_RATE: 'jp_receipt_exchange_rate',
+            HISTORY: 'jp_receipt_history_list'
+        };
+
+        const DEFAULT_MODEL = 'gemini-3.8-flash';
+        const PRESET_MODELS = [
+            'gemini-3.8-flash',
+            'gemini-flash-latest',
+            'gemini-4-hydrogen',
+            'gemini-4-neon',
+            'gemini-3.5-flash-lite'
+        ];
+
+        // 2026/12/21 範例納品書資料（10 項商品）
+        const SAMPLE_RECEIPT = {
+            title: '台灣 衣樸日和 納品書',
+            date: '2026-12-21',
+            items: [
+                { barcode: '4951561290309', jpName: '# コクサンアジツケウズラタマゴ 21コセンネン', zhName: '國產調味鵪鶉蛋 21顆裝', category: '食品', taxRate: 8, unitPrice: 645, qty: 3 },
+                { barcode: '4971875215119', jpName: '# P980イチヤボシヤキイカ75gゴギョフク', zhName: '伍魚福 一夜干烤魷魚 75g', category: '食品', taxRate: 8, unitPrice: 855, qty: 2 },
+                { barcode: '4978576288602', jpName: '# スヤキアタリメ マルエス', zhName: 'Maruesu 原味烤魷魚絲', category: '食品', taxRate: 8, unitPrice: 308, qty: 1 },
+                { barcode: '4901518351317', jpName: '# ギョクロエン エト コンブチャ ハコイリ', zhName: '玉露園 生肖盒裝昆布茶', category: '食品', taxRate: 8, unitPrice: 125, qty: 1 },
+                { barcode: '4538604002077', jpName: 'コドモデンタルフロス FROSSY60イリ', zhName: 'FLOSSY 兒童牙線棒 60支裝', category: '日用品', taxRate: 10, unitPrice: 514, qty: 1 },
+                { barcode: '4903301329770', jpName: 'チェックアップ スタンダード', zhName: '獅王 Check-Up 標準型含氟牙膏', category: '日用品', taxRate: 10, unitPrice: 630, qty: 2 },
+                { barcode: '4903301330042', jpName: 'チェックアップ マイルドシトラスミント', zhName: '獅王 Check-Up 溫和柑橘薄荷含氟牙膏', category: '日用品', taxRate: 10, unitPrice: 630, qty: 3 },
+                { barcode: '4903301374435', jpName: 'チェックアップ コドモ アップル 60g', zhName: '獅王 Check-Up 兒童含氟牙膏（蘋果口味）60g', category: '日用品', taxRate: 10, unitPrice: 333, qty: 1 },
+                { barcode: '4903301374459', jpName: 'チェックアップ コドモ ストロベリー 60', zhName: '獅王 Check-Up 兒童含氟牙膏（草莓口味）60g', category: '日用品', taxRate: 10, unitPrice: 333, qty: 1 },
+                { barcode: '4903301374473', jpName: 'チェックアップ コドモ グレープ 60g', zhName: '獅王 Check-Up 兒童含氟牙膏（葡萄口味）60g', category: '日用品', taxRate: 10, unitPrice: 333, qty: 1 }
+            ]
+        };
+
+        let state = {
+            items: [],
+            exchangeRate: 0.215,
+            imageBase64: null,
+            imageMimeType: null,
+            apiKey: '',
+            model: DEFAULT_MODEL,
+            customModel: '',
+            history: []
+        };
+
+        // ==================== 工具函式 ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-700 text-white border-emerald-800',
+                error: 'bg-rose-700 text-white border-rose-800',
+                warning: 'bg-amber-600 text-white border-amber-700',
+                info: 'bg-slatebrand-800 text-white border-slatebrand-900'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function formatNumber(num) {
+            return Math.round(num).toLocaleString('zh-TW');
+        }
+
+        function getActiveModelId() {
+            if (state.model === 'custom') {
+                return (state.customModel || '').trim() || DEFAULT_MODEL;
+            }
+            return state.model || DEFAULT_MODEL;
+        }
+
+        // 指數退避重試 fetch
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const response = await fetch(url, options);
+                if (response.ok || (response.status !== 429 && response.status < 500) || attempt === maxRetries) {
+                    return response;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+        }
+
+        // ==================== 初始化與舊版 2.5 模型自動遷移 ====================
+        function initApp() {
+            // 載入匯率
+            const savedRate = parseFloat(localStorage.getItem(STORAGE_KEYS.EXCHANGE_RATE));
+            if (!isNaN(savedRate) && savedRate > 0) {
+                state.exchangeRate = savedRate;
+                document.getElementById('exchangeRateInput').value = savedRate;
+            }
+
+            // 載入 API Key
+            state.apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+
+            // 載入模型並檢查是否需要從舊版 gemini-2.5 自動遷移
+            let savedModel = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
+            const savedCustomModel = localStorage.getItem(STORAGE_KEYS.CUSTOM_MODEL) || '';
+            state.customModel = savedCustomModel;
+
+            let migrated = false;
+            if (savedModel.startsWith('gemini-2.5') || savedModel === 'gemini-2.0-flash') {
+                savedModel = DEFAULT_MODEL;
+                localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
+                migrated = true;
+            }
+            if (savedModel === 'custom' && savedCustomModel.startsWith('gemini-2.5')) {
+                savedModel = DEFAULT_MODEL;
+                state.customModel = '';
+                localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
+                localStorage.removeItem(STORAGE_KEYS.CUSTOM_MODEL);
+                migrated = true;
+            }
+
+            // 若儲存的模型不在預設清單且不是 custom，轉為 custom 保留
+            if (!PRESET_MODELS.includes(savedModel) && savedModel !== 'custom') {
+                state.customModel = savedModel;
+                state.model = 'custom';
+            } else {
+                state.model = savedModel;
+            }
+
+            // 載入歷史紀錄
+            try {
+                state.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+            } catch {
+                state.history = [];
+            }
+
+            updateApiStatusUI();
+            updateHistoryBadge();
+
+            // 預設載入範例單據方便立即預覽
+            loadSampleReceipt(false);
+
+            if (migrated) {
+                showToast('偵測到舊版 Gemini 2.5 設定，已自動升級為 gemini-3.8-flash！', 'warning');
+            }
+        }
+
+        function updateApiStatusUI() {
+            const dot = document.getElementById('apiStatusDot');
+            const label = document.getElementById('apiStatusLabel');
+            const headerBadge = document.getElementById('headerModelBadge');
+            const cardBadge = document.getElementById('currentModelBadge');
+            const activeModel = getActiveModelId();
+
+            headerBadge.textContent = activeModel;
+            cardBadge.textContent = activeModel;
+
+            if (state.apiKey) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30 shrink-0';
+                label.textContent = '已設定 Key';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-400/30 shrink-0';
+                label.textContent = '未設定 Key';
+            }
+        }
+
+        // ==================== 圖片上傳與預覽 ====================
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+
+        dropZone.addEventListener('click', (e) => {
+            if (e.target.id !== 'clearImageBtn') fileInput.click();
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-slatebrand-700', 'bg-washi-100');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-slatebrand-700', 'bg-washi-100');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-slatebrand-700', 'bg-washi-100');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleImageFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleImageFile(e.target.files[0]);
+            }
+        });
+
+        function handleImageFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('請選擇圖片檔案（JPG、PNG、WebP）', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const dataUrl = ev.target.result;
+                imagePreview.src = dataUrl;
+                state.imageMimeType = file.type;
+                state.imageBase64 = dataUrl.split(',')[1];
+                uploadPlaceholder.classList.add('hidden');
+                previewContainer.classList.remove('hidden');
+                showToast('圖片已載入，請點擊「開始 AI 辨識翻譯」', 'info');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById('clearImageBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.imageBase64 = null;
+            state.imageMimeType = null;
+            fileInput.value = '';
+            imagePreview.src = '';
+            previewContainer.classList.add('hidden');
+            uploadPlaceholder.classList.remove('hidden');
+        });
+
+        // ==================== Gemini AI 收據辨識 ====================
+        document.getElementById('analyzeBtn').addEventListener('click', async () => {
+            if (!state.apiKey) {
+                showToast('請先設定您的 Gemini API Key', 'warning');
+                openApiModal();
+                return;
+            }
+            if (!state.imageBase64) {
+                showToast('請先上傳或拍攝收據圖片', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            const spinner = document.getElementById('analyzeSpinner');
+            const btnText = document.getElementById('analyzeBtnText');
+            const modelId = getActiveModelId();
+
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            btnText.textContent = `AI 辨識中 (${modelId})...`;
+
+            try {
+                const prompt = `你是一位專業的日本採購與會計助理。請仔細辨識這張日本收據或納品書圖片，並回傳純 JSON 格式（不要包含 markdown 標記）。
+規則：
+1. 擷取單據標題/店家名稱（title）與日期（date，格式 YYYY-MM-DD，若無則留空）。
+2. 逐一擷取所有商品項目（items 陣列），每個項目包含：
+   - barcode: JAN 條碼數字（若無則空字串）
+   - jpName: 日文原文品名（保留前方 # 或 ※ 等輕減稅率記號）
+   - zhName: 自然準確的繁體中文品名翻譯（包含規格/數量）
+   - category: 判斷為 "食品" 或 "日用品"
+   - taxRate: 若為食品或品名旁有 # / * / 軽 記號則為 8，其餘為 10（數字 8 或 10）
+   - unitPrice: 單價（純數字，日圓）
+   - qty: 數量（純數字，預設 1）
+請嚴格輸出 JSON 物件：{ "title": "", "date": "", "items": [ ... ] }`;
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: prompt },
+                            {
+                                inlineData: {
+                                    mimeType: state.imageMimeType || 'image/jpeg',
+                                    data: state.imageBase64
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json'
+                    }
+                };
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    const errMsg = result?.error?.message || `HTTP ${response.status}`;
+                    throw new Error(errMsg);
+                }
+
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('模型未回傳有效內容');
+
+                const cleanedText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                const parsed = JSON.parse(cleanedText);
+
+                if (parsed.title) document.getElementById('receiptTitleInput').value = parsed.title;
+                if (parsed.date) document.getElementById('receiptDateInput').value = parsed.date;
+
+                if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+                    state.items = parsed.items.map(it => ({
+                        barcode: String(it.barcode || ''),
+                        jpName: String(it.jpName || ''),
+                        zhName: String(it.zhName || ''),
+                        category: it.category === '食品' ? '食品' : '日用品',
+                        taxRate: Number(it.taxRate) === 8 ? 8 : 10,
+                        unitPrice: Number(it.unitPrice) || 0,
+                        qty: Number(it.qty) || 1
+                    }));
+                    renderTable();
+                    showToast(`辨識完成！共擷取 ${state.items.length} 項商品`, 'success');
+                } else {
+                    showToast('未辨識到商品明細，請確認圖片清晰度後再試', 'warning');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(`辨識失敗：${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                btnText.textContent = '開始 AI 辨識翻譯';
+            }
+        });
+
+        // ==================== 表格渲染與即時計算 ====================
+        function renderTable() {
+            const tbody = document.getElementById('itemsTableBody');
+            const emptyState = document.getElementById('emptyTableState');
+            tbody.innerHTML = '';
+
+            if (state.items.length === 0) {
+                emptyState.classList.remove('hidden');
+                updateDashboard();
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            state.items.forEach((item, index) => {
+                const subtotalJpy = (Number(item.unitPrice) || 0) * (Number(item.qty) || 0);
+                const taxedJpy = subtotalJpy * (1 + (Number(item.taxRate) || 10) / 100);
+                const taxedTwd = taxedJpy * state.exchangeRate;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-washi-50/70 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-2 px-3 text-center font-mono text-xs text-slate-400">${index + 1}</td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" class="cell-input font-mono text-xs text-slate-600" value="${escapeHtml(item.barcode)}" data-index="${index}" data-field="barcode" placeholder="條碼">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" class="cell-input text-xs text-slate-600" value="${escapeHtml(item.jpName)}" data-index="${index}" data-field="jpName" placeholder="日文品名">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" class="cell-input font-medium text-slatebrand-800" value="${escapeHtml(item.zhName)}" data-index="${index}" data-field="zhName" placeholder="中文品名">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <select class="cell-input text-xs font-medium ${item.category === '食品' ? 'text-emerald-700' : 'text-sky-700'}" data-index="${index}" data-field="category">
+                            <option value="食品" ${item.category === '食品' ? 'selected' : ''}>食品</option>
+                            <option value="日用品" ${item.category === '日用品' ? 'selected' : ''}>日用品</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <select class="cell-input text-xs font-mono font-semibold" data-index="${index}" data-field="taxRate">
+                            <option value="8" ${Number(item.taxRate) === 8 ? 'selected' : ''}>8%</option>
+                            <option value="10" ${Number(item.taxRate) === 10 ? 'selected' : ''}>10%</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="number" min="0" class="cell-input text-right font-mono" value="${item.unitPrice}" data-index="${index}" data-field="unitPrice">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="number" min="1" class="cell-input text-right font-mono" value="${item.qty}" data-index="${index}" data-field="qty">
+                    </td>
+                    <td class="py-2 px-3 text-right font-mono font-semibold text-slatebrand-800" data-row-subtotal="${index}">¥${formatNumber(subtotalJpy)}</td>
+                    <td class="py-2 px-3 text-right font-mono font-semibold text-amber-800" data-row-twd="${index}">NT$${formatNumber(taxedTwd)}</td>
+                    <td class="py-2 px-2 text-center">
+                        <button type="button" class="delete-row-btn text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition" data-index="${index}" title="刪除此列">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // 綁定輸入事件
+            tbody.querySelectorAll('.cell-input').forEach(input => {
+                input.addEventListener('change', handleCellEdit);
+                if (input.type === 'number') {
+                    input.addEventListener('input', handleCellEdit);
+                }
+            });
+
+            // 綁定刪除按鈕
+            tbody.querySelectorAll('.delete-row-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = Number(e.currentTarget.dataset.index);
+                    state.items.splice(idx, 1);
+                    renderTable();
+                });
+            });
+
+            updateDashboard();
+        }
+
+        function handleCellEdit(e) {
+            const idx = Number(e.target.dataset.index);
+            const field = e.target.dataset.field;
+            let val = e.target.value;
+
+            if (field === 'unitPrice' || field === 'qty' || field === 'taxRate') {
+                val = Number(val) || 0;
+            }
+            state.items[idx][field] = val;
+
+            // 若切換分類，同步建議稅率
+            if (field === 'category') {
+                state.items[idx].taxRate = val === '食品' ? 8 : 10;
+                renderTable();
+                return;
+            }
+
+            // 更新單列小計與台幣
+            const item = state.items[idx];
+            const subtotalJpy = (Number(item.unitPrice) || 0) * (Number(item.qty) || 0);
+            const taxedTwd = subtotalJpy * (1 + (Number(item.taxRate) || 10) / 100) * state.exchangeRate;
+            const subEl = document.querySelector(`[data-row-subtotal="${idx}"]`);
+            const twdEl = document.querySelector(`[data-row-twd="${idx}"]`);
+            if (subEl) subEl.textContent = `¥${formatNumber(subtotalJpy)}`;
+            if (twdEl) twdEl.textContent = `NT$${formatNumber(taxedTwd)}`;
+
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            let totalQty = 0;
+            let subtotalJpy = 0;
+            let tax8Sub = 0;
+            let tax10Sub = 0;
+            let totalTaxJpy = 0;
+
+            state.items.forEach(item => {
+                const qty = Number(item.qty) || 0;
+                const sub = (Number(item.unitPrice) || 0) * qty;
+                const rate = Number(item.taxRate) === 8 ? 8 : 10;
+                totalQty += qty;
+                subtotalJpy += sub;
+                totalTaxJpy += sub * (rate / 100);
+                if (rate === 8) tax8Sub += sub;
+                else tax10Sub += sub;
+            });
+
+            const totalTaxedJpy = subtotalJpy + totalTaxJpy;
+            const totalTaxedTwd = totalTaxedJpy * state.exchangeRate;
+            const pct8 = subtotalJpy > 0 ? Math.round((tax8Sub / subtotalJpy) * 100) : 0;
+            const pct10 = subtotalJpy > 0 ? 100 - pct8 : 0;
+
+            document.getElementById('kpiItemCount').textContent = state.items.length;
+            document.getElementById('kpiTotalQty').textContent = totalQty;
+            document.getElementById('kpiSubtotalJpy').textContent = formatNumber(subtotalJpy);
+            document.getElementById('kpiTotalTaxJpy').textContent = formatNumber(totalTaxJpy);
+            document.getElementById('kpiTotalTaxedJpy').textContent = formatNumber(totalTaxedJpy);
+            document.getElementById('kpiTotalTaxedTwd').textContent = formatNumber(totalTaxedTwd);
+
+            document.getElementById('tax8Amount').textContent = formatNumber(tax8Sub);
+            document.getElementById('tax10Amount').textContent = formatNumber(tax10Sub);
+            document.getElementById('tax8Percent').textContent = `${pct8}%`;
+            document.getElementById('tax10Percent').textContent = `${pct10}%`;
+            document.getElementById('tax8Bar').style.width = `${pct8}%`;
+            document.getElementById('tax10Bar').style.width = `${pct10}%`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ==================== 範例單據、新增列與匯率事件 ====================
+        function loadSampleReceipt(notify = true) {
+            document.getElementById('receiptTitleInput').value = SAMPLE_RECEIPT.title;
+            document.getElementById('receiptDateInput').value = SAMPLE_RECEIPT.date;
+            state.items = SAMPLE_RECEIPT.items.map(i => ({ ...i }));
+            renderTable();
+            if (notify) showToast('已載入 2026/12/21 範例納品書（10 項商品）', 'success');
+        }
+
+        document.getElementById('loadSampleBtn').addEventListener('click', () => loadSampleReceipt(true));
+
+        document.getElementById('addRowBtn').addEventListener('click', () => {
+            state.items.push({
+                barcode: '',
+                jpName: '',
+                zhName: '新商品',
+                category: '食品',
+                taxRate: 8,
+                unitPrice: 0,
+                qty: 1
+            });
+            renderTable();
+        });
+
+        document.getElementById('exchangeRateInput').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val > 0) {
+                state.exchangeRate = val;
+                localStorage.setItem(STORAGE_KEYS.EXCHANGE_RATE, String(val));
+                renderTable();
+            }
+        });
+
+        // ==================== 匯出雙工作表 Excel (.xlsx) ====================
+        document.getElementById('exportExcelBtn').addEventListener('click', () => {
+            if (state.items.length === 0) {
+                showToast('目前沒有可匯出的商品資料', 'warning');
+                return;
+            }
+            try {
+                const title = document.getElementById('receiptTitleInput').value.trim() || '日本納品書明細';
+                const dateStr = document.getElementById('receiptDateInput').value || new Date().toISOString().slice(0, 10);
+
+                // 工作表 1：商品明細
+                const detailRows = state.items.map((item, idx) => {
+                    const sub = (Number(item.unitPrice) || 0) * (Number(item.qty) || 0);
+                    const tax = Math.round(sub * ((Number(item.taxRate) || 10) / 100));
+                    const taxedJpy = sub + tax;
+                    const taxedTwd = Math.round(taxedJpy * state.exchangeRate);
+                    return {
+                        '項次': idx + 1,
+                        'JAN 條碼': item.barcode,
+                        '日文原文品名': item.jpName,
+                        '繁體中文品名': item.zhName,
+                        '分類': item.category,
+                        '稅率 (%)': `${item.taxRate}%`,
+                        '單價 (JPY)': Number(item.unitPrice) || 0,
+                        '數量': Number(item.qty) || 0,
+                        '未稅小計 (JPY)': sub,
+                        '預估稅額 (JPY)': tax,
+                        '含稅金額 (JPY)': taxedJpy,
+                        '含稅金額 (TWD)': taxedTwd
+                    };
+                });
+
+                // 工作表 2：統計摘要
+                const foodItems = state.items.filter(i => Number(i.taxRate) === 8);
+                const dailyItems = state.items.filter(i => Number(i.taxRate) !== 8);
+                const sumSub = arr => arr.reduce((acc, i) => acc + (Number(i.unitPrice) || 0) * (Number(i.qty) || 0), 0);
+                const sumQty = arr => arr.reduce((acc, i) => acc + (Number(i.qty) || 0), 0);
+
+                const foodSub = sumSub(foodItems);
+                const dailySub = sumSub(dailyItems);
+                const totalSub = foodSub + dailySub;
+                const foodTax = Math.round(foodSub * 0.08);
+                const dailyTax = Math.round(dailySub * 0.10);
+                const totalTax = foodTax + dailyTax;
+
+                const summaryRows = [
+                    { '項目': '單據名稱', '數值': title, '備註': `日期：${dateStr}` },
+                    { '項目': '套用匯率 (JPY→TWD)', '數值': state.exchangeRate, '備註': '' },
+                    { '項目': '8% 輕減稅率（食品）', '數值': foodSub, '備註': `${foodItems.length} 品項 / ${sumQty(foodItems)} 件 / 稅額 ¥${foodTax}` },
+                    { '項目': '10% 標準稅率（日用品）', '數值': dailySub, '備註': `${dailyItems.length} 品項 / ${sumQty(dailyItems)} 件 / 稅額 ¥${dailyTax}` },
+                    { '項目': '未稅總金額 (JPY)', '數值': totalSub, '備註': `共 ${state.items.length} 品項 / ${sumQty(state.items)} 件` },
+                    { '項目': '預估消費稅總額 (JPY)', '數值': totalTax, '備註': '' },
+                    { '項目': '預估含稅總額 (JPY)', '數值': totalSub + totalTax, '備註': '' },
+                    { '項目': '預估含稅總額 (TWD)', '數值': Math.round((totalSub + totalTax) * state.exchangeRate), '備註': '' }
+                ];
+
+                const wb = XLSX.utils.book_new();
+                const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+                const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+
+                wsDetail['!cols'] = [
+                    { wch: 6 }, { wch: 16 }, { wch: 32 }, { wch: 32 },
+                    { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 8 },
+                    { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }
+                ];
+                wsSummary['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 38 }];
+
+                XLSX.utils.book_append_sheet(wb, wsDetail, '商品明細');
+                XLSX.utils.book_append_sheet(wb, wsSummary, '統計摘要');
+
+                const safeDate = dateStr.replace(/-/g, '');
+                XLSX.writeFile(wb, `${title}_${safeDate}.xlsx`);
+                showToast('Excel 檔案已成功匯出！', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`匯出失敗：${err.message}`, 'error');
+            }
+        });
+
+        // ==================== 複製 LINE 清單 ====================
+        document.getElementById('copyLineBtn').addEventListener('click', () => {
+            if (state.items.length === 0) {
+                showToast('目前沒有商品可複製', 'warning');
+                return;
+            }
+            const title = document.getElementById('receiptTitleInput').value.trim() || '日本收據明細';
+            const dateStr = document.getElementById('receiptDateInput').value;
+            let totalTaxedJpy = 0;
+
+            const lines = [
+                `📋 ${title} (${dateStr})`,
+                `匯率：${state.exchangeRate}`,
+                `────────────────`
+            ];
+
+            state.items.forEach((item, idx) => {
+                const sub = (Number(item.unitPrice) || 0) * (Number(item.qty) || 0);
+                const taxed = Math.round(sub * (1 + (Number(item.taxRate) || 10) / 100));
+                totalTaxedJpy += taxed;
+                lines.push(`${idx + 1}. ${item.zhName}｜¥${item.unitPrice} × ${item.qty}（${item.taxRate}%）`);
+            });
+
+            lines.push(`────────────────`);
+            lines.push(`💰 預估含稅總計：¥${formatNumber(totalTaxedJpy)}（約 NT$${formatNumber(totalTaxedJpy * state.exchangeRate)}）`);
+
+            const text = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製清單，可直接貼到 LINE！', 'success');
+            } catch {
+                showToast('複製失敗，請手動選取內容', 'error');
+            }
+            textarea.remove();
+        });
+
+        // ==================== 本機歷史紀錄 ====================
+        function updateHistoryBadge() {
+            document.getElementById('historyCountBadge').textContent = state.history.length;
+        }
+
+        document.getElementById('saveHistoryBtn').addEventListener('click', () => {
+            if (state.items.length === 0) {
+                showToast('請先建立商品明細再儲存', 'warning');
+                return;
+            }
+            const record = {
+                id: Date.now(),
+                title: document.getElementById('receiptTitleInput').value.trim() || '未命名單據',
+                date: document.getElementById('receiptDateInput').value,
+                exchangeRate: state.exchangeRate,
+                items: state.items.map(i => ({ ...i })),
+                savedAt: new Date().toLocaleString('zh-TW')
+            };
+            state.history.unshift(record);
+            if (state.history.length > 30) state.history.pop();
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+            updateHistoryBadge();
+            showToast('已儲存至本機歷史紀錄', 'success');
+        });
+
+        function renderHistoryList() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            if (state.history.length === 0) {
+                list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">尚無歷史紀錄</div>`;
+                return;
+            }
+            state.history.forEach(rec => {
+                const sub = rec.items.reduce((acc, i) => acc + (Number(i.unitPrice) || 0) * (Number(i.qty) || 0), 0);
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl p-4 border border-washi-200 shadow-xs space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h4 class="font-bold text-sm text-slatebrand-800">${escapeHtml(rec.title)}</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">單據日期：${escapeHtml(rec.date)} · 儲存於 ${escapeHtml(rec.savedAt)}</p>
+                        </div>
+                        <span class="text-xs font-mono font-bold text-slatebrand-700 bg-washi-100 px-2 py-0.5 rounded-lg">¥${formatNumber(sub)}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-washi-100">
+                        <span class="text-xs text-slate-500">共 ${rec.items.length} 項商品</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" class="load-rec-btn text-xs font-semibold text-sky-700 hover:bg-sky-50 px-2.5 py-1 rounded-lg transition" data-id="${rec.id}">載入</button>
+                            <button type="button" class="del-rec-btn text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition" data-id="${rec.id}">刪除</button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+
+            list.querySelectorAll('.load-rec-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = Number(e.currentTarget.dataset.id);
+                    const rec = state.history.find(r => r.id === id);
+                    if (rec) {
+                        document.getElementById('receiptTitleInput').value = rec.title;
+                        document.getElementById('receiptDateInput').value = rec.date;
+                        state.exchangeRate = rec.exchangeRate || 0.215;
+                        document.getElementById('exchangeRateInput').value = state.exchangeRate;
+                        state.items = rec.items.map(i => ({ ...i }));
+                        renderTable();
+                        document.getElementById('historyDrawer').classList.add('hidden');
+                        showToast(`已載入「${rec.title}」`, 'success');
+                    }
+                });
+            });
+
+            list.querySelectorAll('.del-rec-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = Number(e.currentTarget.dataset.id);
+                    state.history = state.history.filter(r => r.id !== id);
+                    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+                    updateHistoryBadge();
+                    renderHistoryList();
+                    showToast('已刪除該筆紀錄', 'info');
+                });
+            });
+        }
+
+        document.getElementById('openHistoryBtn').addEventListener('click', () => {
+            renderHistoryList();
+            document.getElementById('historyDrawer').classList.remove('hidden');
+        });
+        document.getElementById('closeHistoryBtn').addEventListener('click', () => {
+            document.getElementById('historyDrawer').classList.add('hidden');
+        });
+        document.getElementById('historyDrawer').addEventListener('click', (e) => {
+            if (e.target.id === 'historyDrawer') document.getElementById('historyDrawer').classList.add('hidden');
+        });
+
+        // ==================== API Key & 模型設定 Modal 邏輯 ====================
+        const apiModal = document.getElementById('apiModal');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const modelSelect = document.getElementById('modelSelect');
+        const customModelContainer = document.getElementById('customModelContainer');
+        const customModelInput = document.getElementById('customModelInput');
+        const testConnectionResult = document.getElementById('testConnectionResult');
+
+        function openApiModal() {
+            apiKeyInput.value = state.apiKey;
+            modelSelect.value = PRESET_MODELS.includes(state.model) ? state.model : 'custom';
+            customModelInput.value = state.customModel;
+            customModelContainer.classList.toggle('hidden', modelSelect.value !== 'custom');
+            testConnectionResult.classList.add('hidden');
+            apiModal.classList.remove('hidden');
+        }
+
+        document.getElementById('openApiModalBtn').addEventListener('click', openApiModal);
+        document.getElementById('closeApiModalBtn').addEventListener('click', () => apiModal.classList.add('hidden'));
+        apiModal.addEventListener('click', (e) => {
+            if (e.target.id === 'apiModal') apiModal.classList.add('hidden');
+        });
+
+        modelSelect.addEventListener('change', () => {
+            customModelContainer.classList.toggle('hidden', modelSelect.value !== 'custom');
+            testConnectionResult.classList.add('hidden');
+        });
+
+        document.getElementById('toggleApiKeyVisibilityBtn').addEventListener('click', (e) => {
+            const isPwd = apiKeyInput.type === 'password';
+            apiKeyInput.type = isPwd ? 'text' : 'password';
+            e.target.textContent = isPwd ? '隱藏' : '顯示';
+        });
+
+        document.getElementById('saveApiBtn').addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            const selectedModel = modelSelect.value;
+            const customId = customModelInput.value.trim();
+
+            if (selectedModel === 'custom' && !customId) {
+                showToast('請輸入自訂模型 ID', 'warning');
+                return;
+            }
+
+            state.apiKey = key;
+            state.model = selectedModel;
+            state.customModel = customId;
+
+            if (key) localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+            else localStorage.removeItem(STORAGE_KEYS.API_KEY);
+
+            localStorage.setItem(STORAGE_KEYS.MODEL, selectedModel);
+            localStorage.setItem(STORAGE_KEYS.CUSTOM_MODEL, customId);
+
+            updateApiStatusUI();
+            apiModal.classList.add('hidden');
+            showToast(`設定已儲存（目前模型：${getActiveModelId()}）`, 'success');
+        });
+
+        document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
+            apiKeyInput.value = '';
+            state.apiKey = '';
+            localStorage.removeItem(STORAGE_KEYS.API_KEY);
+            updateApiStatusUI();
+            testConnectionResult.classList.add('hidden');
+            showToast('已清除本機儲存的 API Key', 'info');
+        });
+
+        // 測試連線（實際呼叫所選模型的 generateContent API）
+        document.getElementById('testApiBtn').addEventListener('click', async () => {
+            const key = apiKeyInput.value.trim();
+            const selectedModel = modelSelect.value === 'custom'
+                ? customModelInput.value.trim()
+                : modelSelect.value;
+
+            if (!key) {
+                showTestResult('請先輸入 Gemini API Key 再進行測試。', false);
+                return;
+            }
+            if (!selectedModel) {
+                showTestResult('請先選擇或輸入有效的模型 ID。', false);
+                return;
+            }
+
+            const btn = document.getElementById('testApiBtn');
+            btn.disabled = true;
+            btn.textContent = '測試中...';
+            testConnectionResult.classList.add('hidden');
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(key)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: 'Reply with OK' }] }]
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    const msg = data?.error?.message || `HTTP ${res.status}`;
+                    throw new Error(msg);
+                }
+                showTestResult(`連線成功！模型「${selectedModel}」可正常使用。`, true);
+            } catch (err) {
+                showTestResult(`連線失敗：${err.message}`, false);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '測試連線';
+            }
+        });
+
+        function showTestResult(msg, isSuccess) {
+            testConnectionResult.textContent = msg;
+            testConnectionResult.className = isSuccess
+                ? 'rounded-xl p-3 text-xs font-medium border bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'rounded-xl p-3 text-xs font-medium border bg-rose-50 text-rose-800 border-rose-200';
+            testConnectionResult.classList.remove('hidden');
+        }
+
+        // 啟動應用
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
