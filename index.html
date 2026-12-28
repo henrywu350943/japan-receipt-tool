@@ -119,7 +119,7 @@
                         class="flex items-center gap-2 bg-white/10 hover:bg-white/20 active:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-white/15 transition">
                     <span id="apiStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-400/30 shrink-0"></span>
                     <span id="apiStatusLabel">未設定 Key</span>
-                    <span id="headerModelBadge" class="hidden md:inline-block text-[11px] font-mono bg-white/15 px-1.5 py-0.5 rounded-md text-slate-200">gemini-3.8-flash</span>
+                    <span id="headerModelBadge" class="hidden md:inline-block text-[11px] font-mono bg-white/15 px-1.5 py-0.5 rounded-md text-slate-200">gemini-2.5-flash</span>
                 </button>
             </div>
         </div>
@@ -127,6 +127,79 @@
 
     <!-- 主內容區 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 常駐區塊一：Gemini API 金鑰與模型設定列（直接固定於頁面上方） -->
+        <section id="pinnedApiSection" class="bg-white rounded-2xl border border-washi-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 bg-washi-50/80 border-b border-washi-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="w-2 h-5 bg-emerald-600 rounded-full"></span>
+                    <h2 class="text-sm font-bold text-slatebrand-800">Gemini API 金鑰與模型設定（支援 AQ. Vertex AI 與 AIza 金鑰）</h2>
+                    <span id="keyTypeBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"></span>
+                </div>
+                <button id="toggleApiCardBtn" type="button"
+                        class="text-xs font-semibold text-slatebrand-700 hover:text-slatebrand-900 bg-white hover:bg-washi-100 border border-stone-300 px-3 py-1.5 rounded-xl transition">
+                    <span id="toggleApiCardText">收合設定</span>
+                </button>
+            </div>
+
+            <div id="apiCardBody" class="p-5 space-y-3.5">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                    <!-- API Key 輸入欄 -->
+                    <div class="lg:col-span-5 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700">API Key（自動偵測 AQ. 或 AIza 開頭）</label>
+                            <span id="inlineKeyTypeHint" class="text-[11px] font-medium text-slate-500">請貼上您的金鑰</span>
+                        </div>
+                        <div class="relative">
+                            <input id="apiKeyInput" type="password" placeholder="貼上 AQ. 或 AIza 開頭的金鑰..."
+                                   class="w-full bg-washi-50 border border-stone-300 rounded-xl pl-3.5 pr-14 py-2 text-sm font-mono focus:outline-none focus:border-slatebrand-700 focus:bg-white">
+                            <button id="toggleApiKeyVisibilityBtn" type="button"
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slatebrand-800 px-2 py-1 rounded-lg">
+                                顯示
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 模型選擇欄 -->
+                    <div class="lg:col-span-4 space-y-1">
+                        <label for="modelSelect" class="block text-xs font-semibold text-slate-700">AI 辨識模型</label>
+                        <select id="modelSelect"
+                                class="w-full bg-washi-50 border border-stone-300 rounded-xl px-3 py-2 text-sm font-medium text-slatebrand-800 focus:outline-none focus:border-slatebrand-700 focus:bg-white">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash（預設推薦・速度快且精準）</option>
+                            <option value="gemini-2.5-pro">gemini-2.5-pro（高精度・適合模糊或複雜單據）</option>
+                            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（輕量快速版）</option>
+                            <option value="gemini-2.0-flash">gemini-2.0-flash（穩定相容版）</option>
+                            <option value="custom">自訂模型 ID...</option>
+                        </select>
+                    </div>
+
+                    <!-- 操作按鈕群 -->
+                    <div class="lg:col-span-3 flex items-center gap-2">
+                        <button id="testApiBtn" type="button"
+                                class="flex-1 bg-white hover:bg-washi-100 text-slatebrand-800 border border-stone-300 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition">
+                            測試連線
+                        </button>
+                        <button id="saveApiBtn" type="button"
+                                class="flex-1 bg-slatebrand-800 hover:bg-slatebrand-900 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow-sm transition">
+                            儲存設定
+                        </button>
+                        <button id="clearApiKeyBtn" type="button" title="清除本機儲存的金鑰"
+                                class="text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 px-2.5 py-2 rounded-xl transition">
+                            清除
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 自訂模型 ID 輸入框 -->
+                <div id="customModelContainer" class="hidden">
+                    <input id="customModelInput" type="text" placeholder="請輸入自訂 Gemini 模型 ID（例如：gemini-2.5-flash）"
+                           class="w-full bg-washi-50 border border-stone-300 rounded-xl px-3.5 py-2 text-sm font-mono focus:outline-none focus:border-slatebrand-700 focus:bg-white">
+                </div>
+
+                <!-- 連線測試結果 -->
+                <div id="testConnectionResult" class="hidden rounded-xl p-3 text-xs font-medium border leading-relaxed"></div>
+            </div>
+        </section>
 
         <!-- 上半部：圖片上傳辨識區 + 儀表板摘要 -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -138,7 +211,7 @@
                             <span class="w-2 h-5 bg-slatebrand-700 rounded-full"></span>
                             上傳收據 / 納品書照片
                         </h2>
-                        <span id="currentModelBadge" class="text-[11px] font-medium bg-washi-100 border border-washi-200 text-slate-600 px-2 py-0.5 rounded-lg font-mono">gemini-3.8-flash</span>
+                        <span id="currentModelBadge" class="text-[11px] font-medium bg-washi-100 border border-washi-200 text-slate-600 px-2 py-0.5 rounded-lg font-mono">gemini-2.5-flash</span>
                     </div>
 
                     <!-- 拖曳上傳區 -->
@@ -155,7 +228,7 @@
                                 </svg>
                             </div>
                             <p class="text-sm font-semibold text-slatebrand-800">點擊拍照 / 選擇圖片，或拖曳至此</p>
-                            <p class="text-xs text-slate-500">支援 JPG、PNG、WebP（手機可直接開啟相機）</p>
+                            <p class="text-xs text-slate-500">自動最佳化照片大小 · 支援 JPG、PNG、WebP</p>
                         </div>
 
                         <!-- 圖片預覽區 -->
@@ -169,24 +242,29 @@
                     </div>
                 </div>
 
-                <!-- 操作按鈕群 -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <button id="analyzeBtn" type="button"
-                            class="w-full flex items-center justify-center gap-2 bg-slatebrand-800 hover:bg-slatebrand-900 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition">
-                        <svg id="analyzeSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                        </svg>
-                        <span id="analyzeBtnText">開始 AI 辨識翻譯</span>
-                    </button>
+                <!-- 操作按鈕群與即時狀態列 -->
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button id="analyzeBtn" type="button"
+                                class="w-full flex items-center justify-center gap-2 bg-slatebrand-800 hover:bg-slatebrand-900 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition">
+                            <svg id="analyzeSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            <span id="analyzeBtnText">開始 AI 辨識翻譯</span>
+                        </button>
 
-                    <button id="loadSampleBtn" type="button"
-                            class="w-full flex items-center justify-center gap-1.5 bg-washi-100 hover:bg-washi-200 text-slatebrand-800 font-semibold text-sm py-2.5 px-4 rounded-xl border border-washi-200 transition">
-                        <svg class="w-4 h-4 text-slatebrand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                        <span>載入範例單據</span>
-                    </button>
+                        <button id="loadSampleBtn" type="button"
+                                class="w-full flex items-center justify-center gap-1.5 bg-washi-100 hover:bg-washi-200 text-slatebrand-800 font-semibold text-sm py-2.5 px-4 rounded-xl border border-washi-200 transition">
+                            <svg class="w-4 h-4 text-slatebrand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            <span>載入範例單據</span>
+                        </button>
+                    </div>
+
+                    <!-- 辨識狀態與錯誤詳情提示框（絕不靜默失敗） -->
+                    <div id="analyzeStatusBanner" class="hidden rounded-xl p-3 text-xs font-medium border leading-relaxed"></div>
                 </div>
             </div>
 
@@ -312,6 +390,33 @@
                 目前尚無商品明細，請上傳收據拍照辨識，或點擊「載入範例單據」體驗。
             </div>
         </section>
+
+        <!-- 常駐區塊二：已儲存單據與歷史紀錄總覽（直接固定於頁面下方，隨時點選切換） -->
+        <section id="pinnedHistorySection" class="bg-white rounded-2xl border border-washi-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-washi-200 flex flex-wrap items-center justify-between gap-3 bg-washi-50/70">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-5 bg-amber-500 rounded-full"></span>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slatebrand-800">常駐單據清單 / 本機歷史紀錄</h2>
+                        <p class="text-xs text-slate-500">點擊任意單據卡片即可載入上方編輯，或一鍵將所有單據合併匯出為單一 Excel 總表</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="resetSamplesBtn" type="button"
+                            class="inline-flex items-center gap-1.5 bg-white hover:bg-washi-100 text-slatebrand-800 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl border border-stone-300 transition">
+                        <span>載入 4 張連號範例單據</span>
+                    </button>
+                    <button id="exportAllExcelBtn" type="button"
+                            class="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+                        <span>合併匯出全部單據 Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="historyList" class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-washi-50/40">
+                <!-- 由 JS 動態渲染常駐單據卡片 -->
+            </div>
+        </section>
     </main>
 
     <!-- 頁尾 -->
@@ -319,128 +424,27 @@
         所有 API 金鑰與歷史紀錄僅儲存在您本機瀏覽器（localStorage），不會上傳至任何第三方伺服器。
     </footer>
 
-    <!-- ==================== API Key 與模型設定 Modal ==================== -->
-    <div id="apiModal" class="hidden fixed inset-0 z-50 bg-slatebrand-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-washi-200 overflow-hidden animate-fade-in">
-            <!-- Modal Header -->
-            <div class="bg-slatebrand-800 text-white px-5 py-4 flex items-center justify-between">
-                <div>
-                    <h3 class="text-base font-bold">Gemini API 金鑰與模型設定</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">金鑰僅儲存於您的瀏覽器本機，安全不外流</p>
-                </div>
-                <button id="closeApiModalBtn" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-                <!-- API Key 輸入 -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700">個人 Gemini API Key</label>
-                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
-                           class="text-xs font-medium text-sky-700 hover:underline">
-                            前往 Google AI Studio 免費申請 →
-                        </a>
-                    </div>
-                    <div class="relative">
-                        <input id="apiKeyInput" type="password" placeholder="貼上 AIza 開頭的金鑰..."
-                               class="w-full bg-washi-50 border border-stone-300 rounded-xl pl-3.5 pr-16 py-2.5 text-sm font-mono focus:outline-none focus:border-slatebrand-700 focus:bg-white">
-                        <button id="toggleApiKeyVisibilityBtn" type="button"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slatebrand-800 px-2 py-1 rounded-lg">
-                            顯示
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 模型選擇 -->
-                <div class="space-y-2">
-                    <label for="modelSelect" class="block text-xs font-semibold text-slate-700">選擇 AI 模型（已全面升級至 3.8 / 4 系列）</label>
-                    <select id="modelSelect"
-                            class="w-full bg-washi-50 border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slatebrand-800 focus:outline-none focus:border-slatebrand-700 focus:bg-white">
-                        <option value="gemini-3.8-flash">gemini-3.8-flash（預設：推薦，速度快且辨識準確）</option>
-                        <option value="gemini-flash-latest">gemini-flash-latest（自動對應最新 Flash 版本）</option>
-                        <option value="gemini-4-hydrogen">gemini-4-hydrogen（新一代模型，支援免費與付費額度）</option>
-                        <option value="gemini-4-neon">gemini-4-neon（旗艦模型，需付費 API 層級）</option>
-                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（輕量快速）</option>
-                        <option value="custom">自訂模型 ID（自行輸入最新模型代碼）</option>
-                    </select>
-
-                    <!-- 自訂模型 ID 輸入框 -->
-                    <div id="customModelContainer" class="hidden pt-1">
-                        <label for="customModelInput" class="block text-[11px] font-medium text-slate-500 mb-1">請輸入自訂 Gemini 模型 ID（例如：gemini-4.0-flash）</label>
-                        <input id="customModelInput" type="text" placeholder="例如：gemini-3.8-flash"
-                               class="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2 text-sm font-mono focus:outline-none focus:border-slatebrand-700">
-                    </div>
-                </div>
-
-                <!-- 連線測試結果顯示區 -->
-                <div id="testConnectionResult" class="hidden rounded-xl p-3 text-xs font-medium border"></div>
-
-                <!-- 3 步驟申請小提示 -->
-                <div class="bg-washi-50 border border-washi-200 rounded-xl p-3.5 text-xs text-slate-600 space-y-1">
-                    <p class="font-semibold text-slatebrand-800">快速取得免費 API Key（3 步驟）：</p>
-                    <p>1. 點擊上方連結登入 Google AI Studio。</p>
-                    <p>2. 點擊「Create API key」並複製產生的字串。</p>
-                    <p>3. 貼回此欄位並點「測試連線」確認可用即可。</p>
-                </div>
-            </div>
-
-            <!-- Modal Footer -->
-            <div class="px-5 py-3.5 bg-washi-50 border-t border-washi-200 flex flex-wrap items-center justify-between gap-2">
-                <button id="clearApiKeyBtn" type="button"
-                        class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-xl hover:bg-rose-50 transition">
-                    清除金鑰
-                </button>
-                <div class="flex items-center gap-2">
-                    <button id="testApiBtn" type="button"
-                            class="bg-white hover:bg-washi-100 text-slatebrand-800 border border-stone-300 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition">
-                        測試連線
-                    </button>
-                    <button id="saveApiBtn" type="button"
-                            class="bg-slatebrand-800 hover:bg-slatebrand-900 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition">
-                        儲存設定
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== 歷史紀錄抽屜 ==================== -->
-    <div id="historyDrawer" class="hidden fixed inset-0 z-50 bg-slatebrand-900/50 backdrop-blur-xs flex justify-end">
-        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
-            <div class="bg-slatebrand-800 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="text-base font-bold">本機歷史紀錄</h3>
-                <button id="closeHistoryBtn" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-3 bg-washi-50">
-                <!-- 動態渲染歷史紀錄 -->
-            </div>
-        </div>
-    </div>
-
     <!-- ==================== Toast 通知容器 ==================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
 
     <script>
-        // ==================== 常數與狀態管理 ====================
+        // ==================== 常數與預設資料 ====================
         const STORAGE_KEYS = {
             API_KEY: 'jp_receipt_gemini_api_key',
             MODEL: 'jp_receipt_gemini_model',
             CUSTOM_MODEL: 'jp_receipt_gemini_custom_model',
             EXCHANGE_RATE: 'jp_receipt_exchange_rate',
-            HISTORY: 'jp_receipt_history_list'
+            HISTORY: 'jp_receipt_history_v1'
         };
 
-        const DEFAULT_MODEL = 'gemini-3.8-flash';
+        const DEFAULT_MODEL = 'gemini-2.5-flash';
         const PRESET_MODELS = [
+            'gemini-2.5-flash',
+            'gemini-2.5-pro',
+            'gemini-2.5-flash-lite',
+            'gemini-2.0-flash'
+        ];
+        const LEGACY_MODELS = [
             'gemini-3.8-flash',
             'gemini-flash-latest',
             'gemini-4-hydrogen',
@@ -448,9 +452,9 @@
             'gemini-3.5-flash-lite'
         ];
 
-        // 2026/12/21 範例納品書資料（10 項商品）
+        // 2026/12/21 範例納品書資料（單號 51-158803-2）
         const SAMPLE_RECEIPT = {
-            title: '台灣 衣樸日和 納品書',
+            title: '台灣 衣樸日和 納品書 (51-158803-2)',
             date: '2026-12-21',
             items: [
                 { barcode: '4951561290309', jpName: '# コクサンアジツケウズラタマゴ 21コセンネン', zhName: '國產調味鵪鶉蛋 21顆裝', category: '食品', taxRate: 8, unitPrice: 645, qty: 3 },
@@ -465,6 +469,72 @@
                 { barcode: '4903301374473', jpName: 'チェックアップ コドモ グレープ 60g', zhName: '獅王 Check-Up 兒童含氟牙膏（葡萄口味）60g', category: '日用品', taxRate: 10, unitPrice: 333, qty: 1 }
             ]
         };
+
+        // 完整 4 張連號納品書（51-158803-1 ~ 51-158803-4）
+        const SAMPLE_RECEIPTS_BATCH = [
+            {
+                id: 1734747361001,
+                title: '納品書 51-158803-1（優格機與零食薄荷錠）',
+                date: '2026-12-21',
+                exchangeRate: 0.215,
+                savedAt: '2026/12/21 10:16',
+                items: [
+                    { barcode: '4968291316384', jpName: 'P7200 Vt ヨーグルトメーカーVYG-7', zhName: 'Vitantonio VYG-7 恆溫優格機', category: '日用品', taxRate: 10, unitPrice: 5040, qty: 1 },
+                    { barcode: '4901645005602', jpName: '# ヨサコイイモケンピ 155g', zhName: '夜來祭炸地瓜條 155g', category: '食品', taxRate: 8, unitPrice: 228, qty: 1 },
+                    { barcode: '4902124680754', jpName: '# ノーベル ヤワラカカジツゼリーフルーツアソ', zhName: 'Nobel 諾貝爾 軟質果汁軟糖 綜合水果口味', category: '食品', taxRate: 8, unitPrice: 324, qty: 1 },
+                    { barcode: '4904537002420', jpName: '# プルリイズモイチヂク ツヤマヤセイカ', zhName: '津山屋製菓 滑嫩出雲無花果果凍', category: '食品', taxRate: 8, unitPrice: 317, qty: 1 },
+                    { barcode: '4904537002741', jpName: '# プルリシマネブルーベリー ツヤマヤセイカ', zhName: '津山屋製菓 滑嫩島根藍莓果凍', category: '食品', taxRate: 8, unitPrice: 317, qty: 1 },
+                    { barcode: '4946842527038', jpName: '# フレッシュグレープ MINTIAブリーズ3', zhName: 'Asahi 朝日 Mintia Breeze 沁涼薄荷錠（鮮葡萄）30粒', category: '食品', taxRate: 8, unitPrice: 200, qty: 1 },
+                    { barcode: '4946842528561', jpName: '# フレッシュピーチMINTIAブリーズ30ツ', zhName: 'Asahi 朝日 Mintia Breeze 沁涼薄荷錠（鮮水蜜桃）30粒', category: '食品', taxRate: 8, unitPrice: 200, qty: 1 },
+                    { barcode: '4946842529902', jpName: '# ミンティア ブリーズ アマオウイチゴ', zhName: 'Asahi 朝日 Mintia Breeze 沁涼薄荷錠（甘王草莓）', category: '食品', taxRate: 8, unitPrice: 200, qty: 1 },
+                    { barcode: '4946842540822', jpName: '# ミンティアブリーズ レモンライムドレス22', zhName: 'Asahi 朝日 Mintia Breeze 沁涼薄荷錠（檸檬萊姆）22g', category: '食品', taxRate: 8, unitPrice: 200, qty: 1 },
+                    { barcode: '4946842541584', jpName: '# アサヒ ミンティア+フォーカス クリアラムネ', zhName: 'Asahi 朝日 Mintia +Focus 提神薄荷錠（清爽彈珠汽水）', category: '食品', taxRate: 8, unitPrice: 200, qty: 1 }
+                ]
+            },
+            {
+                id: 1734747361002,
+                title: '納品書 51-158803-2（食品乾貨與兒童牙膏）',
+                date: '2026-12-21',
+                exchangeRate: 0.215,
+                savedAt: '2026/12/21 10:16',
+                items: SAMPLE_RECEIPT.items.map(i => ({ ...i }))
+            },
+            {
+                id: 1734747361003,
+                title: '納品書 51-158803-3（三麗鷗帕恰狗與寶可夢雜貨）',
+                date: '2026-12-21',
+                exchangeRate: 0.215,
+                savedAt: '2026/12/21 10:16',
+                items: [
+                    { barcode: '4550337810750', jpName: 'P2200 PCピタトフレンズ ドルS', zhName: '三麗鷗 帕恰狗 Pitatto Friends 磁吸娃娃 S號', category: '日用品', taxRate: 10, unitPrice: 1320, qty: 1 },
+                    { barcode: '4513266173235', jpName: 'P1000 PMラウンド コモノポーチ ピカ', zhName: '寶可夢 圓形小物收納包（皮卡丘）', category: '日用品', taxRate: 10, unitPrice: 600, qty: 1 },
+                    { barcode: '4513266174133', jpName: 'P1000 PMヌイグルミガマグチ カビ', zhName: '寶可夢 絨毛口金包（卡比獸）', category: '日用品', taxRate: 10, unitPrice: 600, qty: 1 },
+                    { barcode: '4518731015744', jpName: 'P500 PM フロッキーシール クサタイプ', zhName: '寶可夢 植絨貼紙（草屬性）', category: '日用品', taxRate: 10, unitPrice: 300, qty: 1 },
+                    { barcode: '4518731015768', jpName: 'P500 PM フロッキーシール ミズタイプ', zhName: '寶可夢 植絨貼紙（水屬性）', category: '日用品', taxRate: 10, unitPrice: 300, qty: 1 },
+                    { barcode: '4525636319570', jpName: 'P430 PMボディスポンジ ポッチャ', zhName: '寶可夢 沐浴海綿（波加曼）', category: '日用品', taxRate: 10, unitPrice: 258, qty: 1 },
+                    { barcode: '4525636319600', jpName: 'P430 PMボディスポンジ カビゴ', zhName: '寶可夢 沐浴海綿（卡比獸）', category: '日用品', taxRate: 10, unitPrice: 258, qty: 1 },
+                    { barcode: '4550433079952', jpName: 'P600 PMプチドロップシール グリ', zhName: '寶可夢 立體水滴貼紙（綠色款）', category: '日用品', taxRate: 10, unitPrice: 360, qty: 1 },
+                    { barcode: '4550433079983', jpName: 'P600 PMプチドロップシール イエロ', zhName: '寶可夢 立體水滴貼紙（黃色款）', category: '日用品', taxRate: 10, unitPrice: 360, qty: 1 },
+                    { barcode: '4550433080026', jpName: 'P600 PMプチドロップシール フェイ', zhName: '寶可夢 立體水滴貼紙（臉部表情款）', category: '日用品', taxRate: 10, unitPrice: 360, qty: 1 }
+                ]
+            },
+            {
+                id: 1734747361004,
+                title: '納品書 51-158803-4（新幹線童襪、Tomica 與玩偶）',
+                date: '2026-12-21',
+                exchangeRate: 0.215,
+                savedAt: '2026/12/21 10:16',
+                items: [
+                    { barcode: '4582363798573', jpName: 'P400 テツドウクツシタ E5ハヤブサ', zhName: '新幹線兒童襪 E5系隼號新幹線', category: '日用品', taxRate: 10, unitPrice: 260, qty: 1 },
+                    { barcode: '4582363798597', jpName: 'P400 テツドウクツシタ E7ホクリク', zhName: '新幹線兒童襪 E7系北陸新幹線', category: '日用品', taxRate: 10, unitPrice: 260, qty: 1 },
+                    { barcode: '4904790177347', jpName: 'P2600 PM ポケP マスコット ポッチ', zhName: '寶可夢 PokéPeace 絨毛吊飾（波加曼）', category: '日用品', taxRate: 10, unitPrice: 1768, qty: 1 },
+                    { barcode: '4904810092353', jpName: 'P540 トミカ 057 カセキウンパンシャ', zhName: 'Tomica 多美小汽車 No.57 恐龍化石運輸車', category: '日用品', taxRate: 10, unitPrice: 368, qty: 1 },
+                    { barcode: '4904810917694', jpName: 'P1000 ロングトミカショベルハンソウシャ', zhName: 'Tomica 長版多美小汽車 日立建機油壓挖土機重機搬送車', category: '日用品', taxRate: 10, unitPrice: 680, qty: 1 },
+                    { barcode: '4549479052883', jpName: 'P1500 CSモシモシトランシーバー', zhName: '蠟筆小新 兒童對講機', category: '日用品', taxRate: 10, unitPrice: 900, qty: 1 },
+                    { barcode: '4905330033116', jpName: 'P1800 ヌイグルミ ピカチュウ S', zhName: '寶可夢 絨毛玩偶（皮卡丘 S號）', category: '日用品', taxRate: 10, unitPrice: 1170, qty: 1 }
+                ]
+            }
+        ];
 
         let state = {
             items: [],
@@ -508,8 +578,109 @@
             return state.model || DEFAULT_MODEL;
         }
 
+        // 自動判斷金鑰類型（AQ. 為 Vertex AI Express 模式，AIza 為 Google AI Studio）
+        function detectKeyType(rawKey) {
+            const key = (rawKey || '').trim();
+            if (!key) {
+                return { type: 'empty', label: '未設定 Key', providerName: '未設定', host: '' };
+            }
+            if (key.startsWith('AQ.')) {
+                return {
+                    type: 'vertex',
+                    label: 'Vertex AI Express 模式金鑰 (AQ.)',
+                    providerName: 'Vertex AI Express',
+                    host: 'aiplatform.googleapis.com'
+                };
+            }
+            if (key.startsWith('AIza')) {
+                return {
+                    type: 'aistudio',
+                    label: 'Google AI Studio 金鑰 (AIza)',
+                    providerName: 'Google AI Studio',
+                    host: 'generativelanguage.googleapis.com'
+                };
+            }
+            return {
+                type: 'unknown',
+                label: '自訂金鑰（預設走 AI Studio 端點）',
+                providerName: 'Gemini API',
+                host: 'generativelanguage.googleapis.com'
+            };
+        }
+
+        // 根據金鑰類型與模型組裝正確的 API Endpoint URL（含 Vertex AI v1 -> v1beta1 自動備援）
+        function buildGeminiEndpointUrls(rawKey, modelId) {
+            const key = (rawKey || '').trim();
+            const encodedModel = encodeURIComponent(modelId);
+            const encodedKey = encodeURIComponent(key);
+
+            if (key.startsWith('AQ.')) {
+                return [
+                    `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodedModel}:generateContent?key=${encodedKey}`,
+                    `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodedModel}:generateContent?key=${encodedKey}`
+                ];
+            }
+            return [
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent?key=${encodedKey}`
+            ];
+        }
+
+        // 統一發送 Gemini generateContent 請求（支援自動降級重試與 Vertex AI v1beta1 備援）
+        async function callGeminiGenerateContent(rawKey, modelId, payload) {
+            const urls = buildGeminiEndpointUrls(rawKey, modelId);
+            let lastError = null;
+
+            for (let i = 0; i < urls.length; i++) {
+                const url = urls[i];
+                const response = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                let data = null;
+                try {
+                    data = await response.json();
+                } catch {
+                    data = null;
+                }
+
+                if (response.ok) {
+                    return { data, usedUrl: url };
+                }
+
+                // 若為 Vertex AI v1 回傳 404，自動嘗試 v1beta1 備援端點
+                if (response.status === 404 && i < urls.length - 1) {
+                    continue;
+                }
+
+                const serverMsg = data?.error?.message || `HTTP ${response.status} ${response.statusText}`;
+                lastError = new Error(formatFriendlyApiError(response.status, serverMsg, rawKey, modelId));
+                throw lastError;
+            }
+            throw lastError || new Error('API 呼叫失敗');
+        }
+
+        // 將 HTTP 錯誤碼轉換為清楚的繁體中文排查建議
+        function formatFriendlyApiError(status, serverMsg, rawKey, modelId) {
+            const keyInfo = detectKeyType(rawKey);
+            if (status === 400) {
+                return `請求參數或金鑰無效 (HTTP 400)：${serverMsg}。請確認金鑰完整複製且無多餘字元。`;
+            }
+            if (status === 401 || status === 403) {
+                return `權限驗證失敗 (HTTP ${status})：${serverMsg}。請確認該 ${keyInfo.providerName} 金鑰已啟用並具有呼叫「${modelId}」的權限。`;
+            }
+            if (status === 404) {
+                return `找不到模型「${modelId}」(HTTP 404)：${serverMsg}。建議改選「gemini-2.5-flash」或「gemini-2.0-flash」。`;
+            }
+            if (status === 429) {
+                return `API 呼叫頻率或免費額度已達上限 (HTTP 429)：${serverMsg}。請稍候 30 秒再試。`;
+            }
+            return `API 錯誤 (HTTP ${status})：${serverMsg}`;
+        }
+
         // 指數退避重試 fetch
-        async function fetchWithRetry(url, options, maxRetries = 3) {
+        async function fetchWithRetry(url, options, maxRetries = 2) {
             let delay = 1000;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
                 const response = await fetch(url, options);
@@ -521,7 +692,7 @@
             }
         }
 
-        // ==================== 初始化與舊版 2.5 模型自動遷移 ====================
+        // ==================== 初始化與舊版模型自動遷移 ====================
         function initApp() {
             // 載入匯率
             const savedRate = parseFloat(localStorage.getItem(STORAGE_KEYS.EXCHANGE_RATE));
@@ -530,79 +701,143 @@
                 document.getElementById('exchangeRateInput').value = savedRate;
             }
 
-            // 載入 API Key
-            state.apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+            // 載入 API Key（自動去除前後空白）
+            state.apiKey = (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').trim();
 
-            // 載入模型並檢查是否需要從舊版 gemini-2.5 自動遷移
+            // 載入模型並自動遷移舊版無效快取（如 gemini-3.8-flash / gemini-4-*）
             let savedModel = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
-            const savedCustomModel = localStorage.getItem(STORAGE_KEYS.CUSTOM_MODEL) || '';
-            state.customModel = savedCustomModel;
-
+            let savedCustom = localStorage.getItem(STORAGE_KEYS.CUSTOM_MODEL) || '';
             let migrated = false;
-            if (savedModel.startsWith('gemini-2.5') || savedModel === 'gemini-2.0-flash') {
+
+            if (LEGACY_MODELS.includes(savedModel) || savedModel.startsWith('gemini-3.8') || savedModel.startsWith('gemini-4')) {
                 savedModel = DEFAULT_MODEL;
                 localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
                 migrated = true;
             }
-            if (savedModel === 'custom' && savedCustomModel.startsWith('gemini-2.5')) {
+            if (savedModel === 'custom' && (LEGACY_MODELS.includes(savedCustom) || savedCustom.startsWith('gemini-3.8') || savedCustom.startsWith('gemini-4'))) {
                 savedModel = DEFAULT_MODEL;
-                state.customModel = '';
+                savedCustom = '';
                 localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
                 localStorage.removeItem(STORAGE_KEYS.CUSTOM_MODEL);
                 migrated = true;
             }
 
-            // 若儲存的模型不在預設清單且不是 custom，轉為 custom 保留
-            if (!PRESET_MODELS.includes(savedModel) && savedModel !== 'custom') {
-                state.customModel = savedModel;
-                state.model = 'custom';
+            state.model = savedModel;
+            state.customModel = savedCustom;
+
+            // 載入歷史紀錄（若為初次開啟，自動載入 4 張連號納品書常駐於頁面）
+            const rawHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+            if (rawHistory === null) {
+                state.history = SAMPLE_RECEIPTS_BATCH.map(r => ({
+                    ...r,
+                    items: r.items.map(i => ({ ...i }))
+                }));
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
             } else {
-                state.model = savedModel;
+                try {
+                    state.history = JSON.parse(rawHistory || '[]');
+                } catch {
+                    state.history = [];
+                }
             }
 
-            // 載入歷史紀錄
-            try {
-                state.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
-            } catch {
-                state.history = [];
-            }
+            // 同步常駐 API 設定欄位初始值
+            apiKeyInput.value = state.apiKey;
+            modelSelect.value = PRESET_MODELS.includes(state.model) ? state.model : 'custom';
+            customModelInput.value = state.customModel;
+            customModelContainer.classList.toggle('hidden', modelSelect.value !== 'custom');
 
-            updateApiStatusUI();
+            // 若已設定 Key，預設保持精簡高度（仍可隨時點按鈕展開）；未設定則自動展開方便輸入
+            setApiCardExpanded(!state.apiKey);
+
+            updateApiStatusUI(state.apiKey);
             updateHistoryBadge();
+            renderHistoryList();
 
-            // 預設載入範例單據方便立即預覽
-            loadSampleReceipt(false);
+            // 預設載入第一筆常駐單據或範例單據
+            if (state.history.length > 0) {
+                const first = state.history[0];
+                document.getElementById('receiptTitleInput').value = first.title;
+                document.getElementById('receiptDateInput').value = first.date;
+                state.items = first.items.map(i => ({ ...i }));
+                renderTable();
+            } else {
+                loadSampleReceipt(false);
+            }
 
             if (migrated) {
-                showToast('偵測到舊版 Gemini 2.5 設定，已自動升級為 gemini-3.8-flash！', 'warning');
+                showToast('已自動將舊版模型快取升級為公開可用模型 gemini-2.5-flash！', 'info');
             }
         }
 
-        function updateApiStatusUI() {
+        function updateApiStatusUI(previewKeyOverride) {
             const dot = document.getElementById('apiStatusDot');
             const label = document.getElementById('apiStatusLabel');
             const headerBadge = document.getElementById('headerModelBadge');
             const cardBadge = document.getElementById('currentModelBadge');
+            const keyTypeBadge = document.getElementById('keyTypeBadge');
+            const inlineHint = document.getElementById('inlineKeyTypeHint');
+
+            const activeKey = (previewKeyOverride !== undefined ? previewKeyOverride : state.apiKey).trim();
+            const keyInfo = detectKeyType(activeKey);
             const activeModel = getActiveModelId();
 
             headerBadge.textContent = activeModel;
             cardBadge.textContent = activeModel;
 
-            if (state.apiKey) {
+            if (keyInfo.type === 'vertex') {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30 shrink-0';
+                label.textContent = 'Vertex AI (AQ.)';
+                keyTypeBadge.textContent = keyInfo.label;
+                keyTypeBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-800 border-emerald-200';
+                inlineHint.textContent = '已偵測：Vertex AI Express (aiplatform.googleapis.com)';
+                inlineHint.className = 'text-[11px] font-semibold text-emerald-700';
+            } else if (keyInfo.type === 'aistudio') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 ring-2 ring-sky-400/30 shrink-0';
+                label.textContent = 'AI Studio (AIza)';
+                keyTypeBadge.textContent = keyInfo.label;
+                keyTypeBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-sky-50 text-sky-800 border-sky-200';
+                inlineHint.textContent = '已偵測：Google AI Studio (generativelanguage.googleapis.com)';
+                inlineHint.className = 'text-[11px] font-semibold text-sky-700';
+            } else if (keyInfo.type === 'unknown') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-400/30 shrink-0';
                 label.textContent = '已設定 Key';
+                keyTypeBadge.textContent = keyInfo.label;
+                keyTypeBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200';
+                inlineHint.textContent = '已輸入金鑰（預設走 AI Studio 端點）';
+                inlineHint.className = 'text-[11px] font-medium text-amber-700';
             } else {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-400/30 shrink-0';
                 label.textContent = '未設定 Key';
+                keyTypeBadge.className = 'hidden';
+                inlineHint.textContent = '支援 AQ. (Vertex AI) 或 AIza (AI Studio)';
+                inlineHint.className = 'text-[11px] font-medium text-slate-500';
             }
         }
 
-        // ==================== 圖片上傳與預覽 ====================
+        // ==================== 圖片上傳、前端 Canvas 壓縮與預覽 ====================
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('fileInput');
         const uploadPlaceholder = document.getElementById('uploadPlaceholder');
         const previewContainer = document.getElementById('previewContainer');
         const imagePreview = document.getElementById('imagePreview');
+        const analyzeStatusBanner = document.getElementById('analyzeStatusBanner');
+
+        function setAnalyzeStatus(message, type = 'info') {
+            if (!message) {
+                analyzeStatusBanner.classList.add('hidden');
+                return;
+            }
+            const styles = {
+                info: 'bg-sky-50 text-sky-900 border-sky-200',
+                success: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+                warning: 'bg-amber-50 text-amber-900 border-amber-200',
+                error: 'bg-rose-50 text-rose-900 border-rose-200'
+            };
+            analyzeStatusBanner.textContent = message;
+            analyzeStatusBanner.className = `rounded-xl p-3 text-xs font-medium border leading-relaxed ${styles[type] || styles.info}`;
+            analyzeStatusBanner.classList.remove('hidden');
+        }
 
         dropZone.addEventListener('click', (e) => {
             if (e.target.id !== 'clearImageBtn') fileInput.click();
@@ -631,20 +866,64 @@
             }
         });
 
+        // 前端 Canvas 自動等比例縮放（最長邊上限 1600px，JPEG 品質 0.85）避免手機高畫素照片傳輸超時
+        function compressImageToBase64(dataUrl, maxDimension = 1600, quality = 0.85) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width >= height) {
+                            height = Math.round((height * maxDimension) / width);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width * maxDimension) / height);
+                            height = maxDimension;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                    resolve({
+                        dataUrl: compressedDataUrl,
+                        base64: compressedDataUrl.split(',')[1],
+                        mimeType: 'image/jpeg',
+                        width,
+                        height
+                    });
+                };
+                img.onerror = () => reject(new Error('圖片解碼失敗，請改用 JPG 或 PNG 格式照片'));
+                img.src = dataUrl;
+            });
+        }
+
         function handleImageFile(file) {
             if (!file.type.startsWith('image/')) {
                 showToast('請選擇圖片檔案（JPG、PNG、WebP）', 'error');
                 return;
             }
+            setAnalyzeStatus('圖片最佳化處理中...', 'info');
             const reader = new FileReader();
-            reader.onload = (ev) => {
-                const dataUrl = ev.target.result;
-                imagePreview.src = dataUrl;
-                state.imageMimeType = file.type;
-                state.imageBase64 = dataUrl.split(',')[1];
-                uploadPlaceholder.classList.add('hidden');
-                previewContainer.classList.remove('hidden');
-                showToast('圖片已載入，請點擊「開始 AI 辨識翻譯」', 'info');
+            reader.onload = async (ev) => {
+                try {
+                    const compressed = await compressImageToBase64(ev.target.result, 1600, 0.85);
+                    imagePreview.src = compressed.dataUrl;
+                    state.imageMimeType = compressed.mimeType;
+                    state.imageBase64 = compressed.base64;
+                    uploadPlaceholder.classList.add('hidden');
+                    previewContainer.classList.remove('hidden');
+                    setAnalyzeStatus(`圖片已就緒（${compressed.width}×${compressed.height}px），點擊「開始 AI 辨識翻譯」即可解析。`, 'info');
+                    showToast('圖片已最佳化並載入，請點擊「開始 AI 辨識翻譯」', 'info');
+                } catch (err) {
+                    setAnalyzeStatus(err.message, 'error');
+                    showToast(err.message, 'error');
+                }
             };
             reader.readAsDataURL(file);
         }
@@ -657,17 +936,30 @@
             imagePreview.src = '';
             previewContainer.classList.add('hidden');
             uploadPlaceholder.classList.remove('hidden');
+            setAnalyzeStatus('', 'info');
         });
 
-        // ==================== Gemini AI 收據辨識 ====================
+        // ==================== Gemini AI 收據辨識（支援 Vertex AI AQ. 與 AI Studio AIza） ====================
         document.getElementById('analyzeBtn').addEventListener('click', async () => {
+            // 若使用者剛貼上金鑰但忘記按「儲存設定」，自動同步輸入框中的金鑰與模型
+            const inputKey = apiKeyInput.value.trim();
+            if (inputKey && inputKey !== state.apiKey) {
+                state.apiKey = inputKey;
+                localStorage.setItem(STORAGE_KEYS.API_KEY, inputKey);
+                updateApiStatusUI();
+            }
+
             if (!state.apiKey) {
-                showToast('請先設定您的 Gemini API Key', 'warning');
+                const msg = '請先在上方設定列貼上您的 Gemini API Key（AQ. 或 AIza 開頭）。';
+                setAnalyzeStatus(msg, 'warning');
+                showToast(msg, 'warning');
                 openApiModal();
                 return;
             }
             if (!state.imageBase64) {
-                showToast('請先上傳或拍攝收據圖片', 'warning');
+                const msg = '請先上傳或拍攝收據圖片，再點擊開始辨識。';
+                setAnalyzeStatus(msg, 'warning');
+                showToast(msg, 'warning');
                 return;
             }
 
@@ -675,26 +967,28 @@
             const spinner = document.getElementById('analyzeSpinner');
             const btnText = document.getElementById('analyzeBtnText');
             const modelId = getActiveModelId();
+            const keyInfo = detectKeyType(state.apiKey);
 
             btn.disabled = true;
             spinner.classList.remove('hidden');
-            btnText.textContent = `AI 辨識中 (${modelId})...`;
+            btnText.textContent = 'AI 辨識中...';
+            setAnalyzeStatus(`正在透過 ${keyInfo.providerName}（${modelId}）辨識與翻譯日文收據，請稍候...`, 'info');
 
             try {
-                const prompt = `你是一位專業的日本採購與會計助理。請仔細辨識這張日本收據或納品書圖片，並回傳純 JSON 格式（不要包含 markdown 標記）。
+                const prompt = `你是一位專業的日本採購與會計助理。請仔細辨識這張日本收據或納品書圖片，並回傳純 JSON 格式（不要包含 markdown 標記或任何額外說明文字）。
 規則：
-1. 擷取單據標題/店家名稱（title）與日期（date，格式 YYYY-MM-DD，若無則留空）。
+1. 擷取單據標題/店家/單號（title，例如「納品書 51-158803-1」）與購買日期（date，格式 YYYY-MM-DD，若無則留空）。
 2. 逐一擷取所有商品項目（items 陣列），每個項目包含：
    - barcode: JAN 條碼數字（若無則空字串）
    - jpName: 日文原文品名（保留前方 # 或 ※ 等輕減稅率記號）
-   - zhName: 自然準確的繁體中文品名翻譯（包含規格/數量）
+   - zhName: 自然準確的繁體中文品名翻譯（包含品牌、角色、口味或規格）
    - category: 判斷為 "食品" 或 "日用品"
-   - taxRate: 若為食品或品名旁有 # / * / 軽 記號則為 8，其餘為 10（數字 8 或 10）
+   - taxRate: 若為食品、飲料或品名旁有 # / * / 軽 記號則為 8，其餘為 10（數字 8 或 10）
    - unitPrice: 單價（純數字，日圓）
    - qty: 數量（純數字，預設 1）
 請嚴格輸出 JSON 物件：{ "title": "", "date": "", "items": [ ... ] }`;
 
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+                // 嚴格包含 role: "user"，確保 Vertex AI v1 與 AI Studio 皆完全相容
                 const payload = {
                     contents: [{
                         role: 'user',
@@ -713,23 +1007,24 @@
                     }
                 };
 
-                const response = await fetchWithRetry(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                const result = await response.json();
-                if (!response.ok) {
-                    const errMsg = result?.error?.message || `HTTP ${response.status}`;
-                    throw new Error(errMsg);
+                const { data: result } = await callGeminiGenerateContent(state.apiKey, modelId, payload);
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) {
+                    throw new Error('模型未回傳有效文字內容，請確認照片清晰度後再試。');
                 }
 
-                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) throw new Error('模型未回傳有效內容');
+                // 清除可能存在的 ```json ... ``` 標記
+                const cleanedText = rawText
+                    .replace(/^```(?:json)?\s*/i, '')
+                    .replace(/\s*```$/i, '')
+                    .trim();
 
-                const cleanedText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-                const parsed = JSON.parse(cleanedText);
+                let parsed;
+                try {
+                    parsed = JSON.parse(cleanedText);
+                } catch {
+                    throw new Error('AI 回傳格式解析異常，請再點擊一次「開始 AI 辨識翻譯」重試。');
+                }
 
                 if (parsed.title) document.getElementById('receiptTitleInput').value = parsed.title;
                 if (parsed.date) document.getElementById('receiptDateInput').value = parsed.date;
@@ -740,18 +1035,24 @@
                         jpName: String(it.jpName || ''),
                         zhName: String(it.zhName || ''),
                         category: it.category === '食品' ? '食品' : '日用品',
-                        taxRate: Number(it.taxRate) === 8 ? 8 : 10,
+                        taxRate: (Number(it.taxRate) === 8 || Number(it.taxRate) === 0.08) ? 8 : 10,
                         unitPrice: Number(it.unitPrice) || 0,
                         qty: Number(it.qty) || 1
                     }));
                     renderTable();
+                    const okMsg = `辨識完成！透過 ${keyInfo.providerName}（${modelId}）共擷取 ${state.items.length} 項商品。`;
+                    setAnalyzeStatus(okMsg, 'success');
                     showToast(`辨識完成！共擷取 ${state.items.length} 項商品`, 'success');
                 } else {
-                    showToast('未辨識到商品明細，請確認圖片清晰度後再試', 'warning');
+                    const warnMsg = '未辨識到商品明細，請確認收據文字清晰完整後再試。';
+                    setAnalyzeStatus(warnMsg, 'warning');
+                    showToast(warnMsg, 'warning');
                 }
             } catch (err) {
                 console.error(err);
-                showToast(`辨識失敗：${err.message}`, 'error');
+                const errMsg = `辨識失敗：${err.message}`;
+                setAnalyzeStatus(errMsg, 'error');
+                showToast(errMsg, 'error');
             } finally {
                 btn.disabled = false;
                 spinner.classList.add('hidden');
@@ -1092,6 +1393,7 @@
             if (state.history.length > 30) state.history.pop();
             localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
             updateHistoryBadge();
+            renderHistoryList();
             showToast('已儲存至本機歷史紀錄', 'success');
         });
 
@@ -1099,27 +1401,24 @@
             const list = document.getElementById('historyList');
             list.innerHTML = '';
             if (state.history.length === 0) {
-                list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">尚無歷史紀錄</div>`;
+                list.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm">尚無常駐單據紀錄，可點擊右上角「載入 4 張連號範例單據」或儲存目前明細。</div>`;
                 return;
             }
             state.history.forEach(rec => {
                 const sub = rec.items.reduce((acc, i) => acc + (Number(i.unitPrice) || 0) * (Number(i.qty) || 0), 0);
                 const card = document.createElement('div');
-                card.className = 'bg-white rounded-xl p-4 border border-washi-200 shadow-xs space-y-2';
+                card.className = 'bg-white rounded-xl p-4 border border-washi-200 hover:border-slatebrand-700 shadow-xs transition flex flex-col justify-between gap-2.5';
                 card.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <h4 class="font-bold text-sm text-slatebrand-800">${escapeHtml(rec.title)}</h4>
-                            <p class="text-[11px] text-slate-400 mt-0.5">單據日期：${escapeHtml(rec.date)} · 儲存於 ${escapeHtml(rec.savedAt)}</p>
+                    <div class="space-y-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 class="font-bold text-xs sm:text-sm text-slatebrand-800 line-clamp-2">${escapeHtml(rec.title)}</h4>
+                            <span class="shrink-0 text-xs font-mono font-bold text-slatebrand-700 bg-washi-100 px-2 py-0.5 rounded-lg">¥${formatNumber(sub)}</span>
                         </div>
-                        <span class="text-xs font-mono font-bold text-slatebrand-700 bg-washi-100 px-2 py-0.5 rounded-lg">¥${formatNumber(sub)}</span>
+                        <p class="text-[11px] text-slate-400">日期：${escapeHtml(rec.date)} · ${rec.items.length} 項商品</p>
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-washi-100">
-                        <span class="text-xs text-slate-500">共 ${rec.items.length} 項商品</span>
-                        <div class="flex items-center gap-2">
-                            <button type="button" class="load-rec-btn text-xs font-semibold text-sky-700 hover:bg-sky-50 px-2.5 py-1 rounded-lg transition" data-id="${rec.id}">載入</button>
-                            <button type="button" class="del-rec-btn text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition" data-id="${rec.id}">刪除</button>
-                        </div>
+                        <button type="button" class="load-rec-btn text-xs font-semibold text-white bg-slatebrand-800 hover:bg-slatebrand-900 px-3 py-1 rounded-lg transition" data-id="${rec.id}">載入編輯</button>
+                        <button type="button" class="del-rec-btn text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition" data-id="${rec.id}">刪除</button>
                     </div>
                 `;
                 list.appendChild(card);
@@ -1136,7 +1435,7 @@
                         document.getElementById('exchangeRateInput').value = state.exchangeRate;
                         state.items = rec.items.map(i => ({ ...i }));
                         renderTable();
-                        document.getElementById('historyDrawer').classList.add('hidden');
+                        document.getElementById('itemsTableBody').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                         showToast(`已載入「${rec.title}」`, 'success');
                     }
                 });
@@ -1154,43 +1453,154 @@
             });
         }
 
-        document.getElementById('openHistoryBtn').addEventListener('click', () => {
+        // 載入 4 張連號範例單據至常駐清單
+        document.getElementById('resetSamplesBtn').addEventListener('click', () => {
+            state.history = SAMPLE_RECEIPTS_BATCH.map(r => ({
+                ...r,
+                items: r.items.map(i => ({ ...i }))
+            }));
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+            updateHistoryBadge();
             renderHistoryList();
-            document.getElementById('historyDrawer').classList.remove('hidden');
-        });
-        document.getElementById('closeHistoryBtn').addEventListener('click', () => {
-            document.getElementById('historyDrawer').classList.add('hidden');
-        });
-        document.getElementById('historyDrawer').addEventListener('click', (e) => {
-            if (e.target.id === 'historyDrawer') document.getElementById('historyDrawer').classList.add('hidden');
+            showToast('已將 4 張連號納品書（51-158803-1 ~ -4）載入常駐清單', 'success');
         });
 
-        // ==================== API Key & 模型設定 Modal 邏輯 ====================
-        const apiModal = document.getElementById('apiModal');
+        // 合併匯出全部常駐單據 Excel
+        document.getElementById('exportAllExcelBtn').addEventListener('click', () => {
+            if (state.history.length === 0) {
+                showToast('目前常駐清單沒有單據可合併匯出', 'warning');
+                return;
+            }
+            try {
+                const combinedRows = [];
+                const receiptSummaryRows = [];
+                let rowCounter = 1;
+
+                state.history.forEach(rec => {
+                    const rate = rec.exchangeRate || state.exchangeRate;
+                    let recSub = 0;
+                    let recTax = 0;
+                    let recQty = 0;
+
+                    rec.items.forEach(item => {
+                        const qty = Number(item.qty) || 0;
+                        const sub = (Number(item.unitPrice) || 0) * qty;
+                        const taxRate = Number(item.taxRate) === 8 ? 8 : 10;
+                        const tax = Math.round(sub * (taxRate / 100));
+                        const taxedJpy = sub + tax;
+                        const taxedTwd = Math.round(taxedJpy * rate);
+
+                        recSub += sub;
+                        recTax += tax;
+                        recQty += qty;
+
+                        combinedRows.push({
+                            '總項次': rowCounter++,
+                            '所屬單據': rec.title,
+                            '購買日期': rec.date,
+                            'JAN 條碼': item.barcode,
+                            '日文原文品名': item.jpName,
+                            '繁體中文品名': item.zhName,
+                            '分類': item.category,
+                            '稅率 (%)': `${taxRate}%`,
+                            '單價 (JPY)': Number(item.unitPrice) || 0,
+                            '數量': qty,
+                            '未稅小計 (JPY)': sub,
+                            '預估稅額 (JPY)': tax,
+                            '含稅金額 (JPY)': taxedJpy,
+                            '含稅金額 (TWD)': taxedTwd
+                        });
+                    });
+
+                    receiptSummaryRows.push({
+                        '單據名稱': rec.title,
+                        '購買日期': rec.date,
+                        '品項數': rec.items.length,
+                        '總件數': recQty,
+                        '未稅總額 (JPY)': recSub,
+                        '預估稅額 (JPY)': recTax,
+                        '含稅總額 (JPY)': recSub + recTax,
+                        '含稅總額 (TWD)': Math.round((recSub + recTax) * rate)
+                    });
+                });
+
+                const wb = XLSX.utils.book_new();
+                const wsAll = XLSX.utils.json_to_sheet(combinedRows);
+                const wsOverview = XLSX.utils.json_to_sheet(receiptSummaryRows);
+
+                wsAll['!cols'] = [
+                    { wch: 8 }, { wch: 34 }, { wch: 12 }, { wch: 16 },
+                    { wch: 34 }, { wch: 36 }, { wch: 10 }, { wch: 10 },
+                    { wch: 12 }, { wch: 8 }, { wch: 14 }, { wch: 14 },
+                    { wch: 14 }, { wch: 14 }
+                ];
+                wsOverview['!cols'] = [
+                    { wch: 36 }, { wch: 12 }, { wch: 10 }, { wch: 10 },
+                    { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
+                ];
+
+                XLSX.utils.book_append_sheet(wb, wsOverview, '各單據彙總');
+                XLSX.utils.book_append_sheet(wb, wsAll, '全部商品明細');
+
+                const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                XLSX.writeFile(wb, `日本納品書合併總表_${today}.xlsx`);
+                showToast(`已成功合併匯出 ${state.history.length} 張單據（共 ${combinedRows.length} 項商品）！`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`合併匯出失敗：${err.message}`, 'error');
+            }
+        });
+
+        // 頂部「歷史紀錄」按鈕平滑捲動至常駐單據清單
+        document.getElementById('openHistoryBtn').addEventListener('click', () => {
+            document.getElementById('pinnedHistorySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // ==================== 常駐 API Key & 模型設定區邏輯 ====================
+        const apiCardBody = document.getElementById('apiCardBody');
+        const toggleApiCardBtn = document.getElementById('toggleApiCardBtn');
+        const toggleApiCardText = document.getElementById('toggleApiCardText');
         const apiKeyInput = document.getElementById('apiKeyInput');
         const modelSelect = document.getElementById('modelSelect');
         const customModelContainer = document.getElementById('customModelContainer');
         const customModelInput = document.getElementById('customModelInput');
         const testConnectionResult = document.getElementById('testConnectionResult');
+        let isApiCardExpanded = true;
 
-        function openApiModal() {
-            apiKeyInput.value = state.apiKey;
-            modelSelect.value = PRESET_MODELS.includes(state.model) ? state.model : 'custom';
-            customModelInput.value = state.customModel;
-            customModelContainer.classList.toggle('hidden', modelSelect.value !== 'custom');
-            testConnectionResult.classList.add('hidden');
-            apiModal.classList.remove('hidden');
+        function setApiCardExpanded(expanded) {
+            isApiCardExpanded = expanded;
+            apiCardBody.classList.toggle('hidden', !expanded);
+            toggleApiCardText.textContent = expanded ? '收合設定' : '展開設定';
         }
 
-        document.getElementById('openApiModalBtn').addEventListener('click', openApiModal);
-        document.getElementById('closeApiModalBtn').addEventListener('click', () => apiModal.classList.add('hidden'));
-        apiModal.addEventListener('click', (e) => {
-            if (e.target.id === 'apiModal') apiModal.classList.add('hidden');
+        function openApiModal() {
+            setApiCardExpanded(true);
+            document.getElementById('pinnedApiSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            apiKeyInput.focus();
+        }
+
+        toggleApiCardBtn.addEventListener('click', () => {
+            setApiCardExpanded(!isApiCardExpanded);
         });
+
+        document.getElementById('openApiModalBtn').addEventListener('click', openApiModal);
 
         modelSelect.addEventListener('change', () => {
             customModelContainer.classList.toggle('hidden', modelSelect.value !== 'custom');
             testConnectionResult.classList.add('hidden');
+            state.model = modelSelect.value;
+            updateApiStatusUI(apiKeyInput.value);
+        });
+
+        customModelInput.addEventListener('input', () => {
+            state.customModel = customModelInput.value.trim();
+            updateApiStatusUI(apiKeyInput.value);
+        });
+
+        // 即時偵測貼上的金鑰類型（AQ. vs AIza）並更新徽章
+        apiKeyInput.addEventListener('input', () => {
+            testConnectionResult.classList.add('hidden');
+            updateApiStatusUI(apiKeyInput.value);
         });
 
         document.getElementById('toggleApiKeyVisibilityBtn').addEventListener('click', (e) => {
@@ -1209,6 +1619,7 @@
                 return;
             }
 
+            apiKeyInput.value = key;
             state.apiKey = key;
             state.model = selectedModel;
             state.customModel = customId;
@@ -1220,8 +1631,8 @@
             localStorage.setItem(STORAGE_KEYS.CUSTOM_MODEL, customId);
 
             updateApiStatusUI();
-            apiModal.classList.add('hidden');
-            showToast(`設定已儲存（目前模型：${getActiveModelId()}）`, 'success');
+            const keyInfo = detectKeyType(key);
+            showToast(`設定已儲存（${keyInfo.providerName} · ${getActiveModelId()}）`, 'success');
         });
 
         document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
@@ -1233,7 +1644,7 @@
             showToast('已清除本機儲存的 API Key', 'info');
         });
 
-        // 測試連線（實際呼叫所選模型的 generateContent API）
+        // 測試連線（自動依 AQ. 或 AIza 路由至對應 Google 端點並顯示詳細診斷）
         document.getElementById('testApiBtn').addEventListener('click', async () => {
             const key = apiKeyInput.value.trim();
             const selectedModel = modelSelect.value === 'custom'
@@ -1241,7 +1652,7 @@
                 : modelSelect.value;
 
             if (!key) {
-                showTestResult('請先輸入 Gemini API Key 再進行測試。', false);
+                showTestResult('請先輸入 API Key（AQ. 或 AIza 開頭）再進行測試。', false);
                 return;
             }
             if (!selectedModel) {
@@ -1249,28 +1660,43 @@
                 return;
             }
 
+            const keyInfo = detectKeyType(key);
             const btn = document.getElementById('testApiBtn');
             btn.disabled = true;
             btn.textContent = '測試中...';
             testConnectionResult.classList.add('hidden');
 
+            const startTime = performance.now();
             try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(key)}`;
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: 'Reply with OK' }] }]
-                    })
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    const msg = data?.error?.message || `HTTP ${res.status}`;
-                    throw new Error(msg);
-                }
-                showTestResult(`連線成功！模型「${selectedModel}」可正常使用。`, true);
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [{ text: 'Reply with OK' }]
+                    }]
+                };
+                await callGeminiGenerateContent(key, selectedModel, payload);
+                const elapsed = Math.round(performance.now() - startTime);
+
+                // 連線成功時自動順便儲存設定，減少操作步驟
+                apiKeyInput.value = key;
+                state.apiKey = key;
+                state.model = modelSelect.value;
+                state.customModel = customModelInput.value.trim();
+                localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+                localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
+                localStorage.setItem(STORAGE_KEYS.CUSTOM_MODEL, state.customModel);
+                updateApiStatusUI();
+
+                showTestResult(
+                    `連線成功並已自動儲存！｜服務端點：${keyInfo.providerName}（${keyInfo.host}）｜模型：${selectedModel}｜回應耗時：${elapsed} ms`,
+                    true
+                );
+                showToast('API 連線測試成功並已儲存設定！', 'success');
             } catch (err) {
-                showTestResult(`連線失敗：${err.message}`, false);
+                showTestResult(
+                    `連線失敗（${keyInfo.providerName} · ${keyInfo.host}）：${err.message}`,
+                    false
+                );
             } finally {
                 btn.disabled = false;
                 btn.textContent = '測試連線';
@@ -1280,8 +1706,8 @@
         function showTestResult(msg, isSuccess) {
             testConnectionResult.textContent = msg;
             testConnectionResult.className = isSuccess
-                ? 'rounded-xl p-3 text-xs font-medium border bg-emerald-50 text-emerald-800 border-emerald-200'
-                : 'rounded-xl p-3 text-xs font-medium border bg-rose-50 text-rose-800 border-rose-200';
+                ? 'rounded-xl p-3 text-xs font-medium border bg-emerald-50 text-emerald-800 border-emerald-200 leading-relaxed'
+                : 'rounded-xl p-3 text-xs font-medium border bg-rose-50 text-rose-800 border-rose-200 leading-relaxed';
             testConnectionResult.classList.remove('hidden');
         }
 
